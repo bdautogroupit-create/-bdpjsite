@@ -365,7 +365,7 @@ class BranchList(BranchSettings, SettingsMixin, ListView):
     template_name = "servicedesk/settings_branch_list.html"
 
     def get_queryset(self):
-        return Branch.objects.annotate(ticket_count=Count("tickets"))  # จำนวนงานของแต่ละสาขา
+        return Branch.objects.annotate(ticket_count=Count("tickets")).order_by("code")
 
 
 class BranchCreate(BranchSettings, SettingsCreate):
@@ -394,8 +394,7 @@ class CategoryList(CategorySettings, SettingsMixin, ListView):
     template_name = "servicedesk/settings_category_list.html"
 
     def get_queryset(self):
-        return Category.objects.annotate(ticket_count=Count("tickets"))
-
+        return Category.objects.annotate(ticket_count=Count("tickets")).order_by("name")
 
 class CategoryCreate(CategorySettings, SettingsCreate):
     permission_required = "servicedesk.add_category"
