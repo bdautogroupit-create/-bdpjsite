@@ -1,0 +1,53 @@
+{% extends "servicedesk/base.html" %}
+{% load thai %}
+{% block title %}รายการอุปกรณ์{% endblock %}
+{% block content %}
+<h1>รายการอุปกรณ์ IT</h1>
+<p class="sub">ค้นหา กรอง และจัดการทะเบียนอุปกรณ์ IT ของทุกสาขา</p>
+
+<section class="panel">
+  <div class="ph"><h2>ค้นหา</h2>
+    {% if perms.assets.add_asset %}<a class="pri" href="{% url 'assets:asset_add' %}">เพิ่มอุปกรณ์</a>{% endif %}</div>
+  <form method="get" class="filters">
+    <label>คำค้น (รหัส ยี่ห้อ รุ่น Serial ผู้ใช้ แผนก)<input name="q" value="{{ f.q }}" placeholder="เช่น Dell หรือ NB-001"></label>
+    <label>สาขา<select name="branch"><option value="">ทุกสาขา</option>
+      {% for b in branches %}<option value="{{ b.code }}"{% if f.branch == b.code %} selected{% endif %}>{{ b }}</option>{% endfor %}</select></label>
+    <label>ประเภท<select name="type"><option value="">ทุกประเภท</option>
+      {% for t in types %}<option value="{{ t.name }}"{% if f.type == t.name %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+    <label>สถานะ<select name="status"><option value="">ทุกสถานะ</option>
+      {% for value, label in statuses %}<option value="{{ value }}"{% if f.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>ประกัน<select name="warranty"><option value="">ทั้งหมด</option>
+      <option value="soon"{% if f.warranty == "soon" %} selected{% endif %}>ใกล้หมดประกัน</option>
+      <option value="expired"{% if f.warranty == "expired" %} selected{% endif %}>หมดประกันแล้ว</option></select></label>
+    <div class="fbtn"><button class="pri" type="submit">ค้นหา</button>
+      {% if has_filter %}<a class="btn" href="{% url 'assets:asset_list' %}">ล้าง</a>{% endif %}</div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="ph"><h2>พบ {{ total }} รายการ</h2>
+    {% if total %}<a class="btn btn-lg" href="{% url 'assets:asset_export' %}{% if export_qs %}?{{ export_qs }}{% endif %}">ส่งออก Excel</a>{% endif %}</div>
+  <div class="tw"><table>
+    <thead><tr><th>รหัสทรัพย์สิน</th><th>ประเภท</th><th>สาขา</th><th>ยี่ห้อ / รุ่น</th><th>ผู้ใช้งาน</th><th>สถานะ</th><th>ประกัน</th><th>จัดการ</th></tr></thead>
+    <tbody>
+    {% for a in page_obj %}
+    <tr><td>{{ a.asset_no }}</td><td>{{ a.asset_type }}</td><td>{{ a.branch.code }}</td>
+      <td>{{ a.brand }} {{ a.model_name }}</td><td>{{ a.user_name|default:"-" }}</td><td>{{ a.status }}</td>
+      <td>{% if a.warranty_end %}{{ a.warranty_end|thai_date }}<br>
+        <span class="{% if a.warranty_state == 'หมดประกันแล้ว' %}bad{% elif a.warranty_state == 'ใกล้หมดประกัน' %}warn{% endif %}">{{ a.warranty_state }}</span>{% else %}-{% endif %}</td>
+      <td class="act"><a class="btn" href="{% url 'assets:asset_detail' a.pk %}">รายละเอียด</a>
+        {% if perms.assets.change_asset %}<a class="btn" href="{% url 'assets:asset_edit' a.pk %}">แก้ไข</a>{% endif %}
+        {% if perms.assets.delete_asset %}<a class="btn dg" href="{% url 'assets:asset_delete' a.pk %}">ลบ</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="8">ไม่มีอุปกรณ์ตรงกับที่ค้นหา</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <div class="pager">
+    <span>แสดง {{ page_obj.start_index }}-{{ page_obj.end_index }} จาก {{ total }} รายการ (หน้าละ 30 รายการ)</span>
+    <span class="pgb">
+      {% if prev_url %}<a class="btn" href="{{ prev_url }}">ก่อนหน้า</a>{% else %}<span class="btn off">ก่อนหน้า</span>{% endif %}
+      {% for p in pages %}{% if p.gap %}<span class="pgd">…</span>{% else %}<a class="btn{% if p.current %} cur{% endif %}" href="{{ p.url }}">{{ p.n }}</a>{% endif %}{% endfor %}
+      {% if next_url %}<a class="btn" href="{{ next_url }}">ถัดไป</a>{% else %}<span class="btn off">ถัดไป</span>{% endif %}
+    </span>
+  </div>
+</section>
+{% endblock %}

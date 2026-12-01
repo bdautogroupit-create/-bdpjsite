@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'servicedesk',  # เพิ่ม: แอป IT Service Desk (แจ้งปัญหาการใช้งาน)
+    'assets',  # เพิ่ม: แอปทะเบียนอุปกรณ์ IT
 ]
 
 MIDDLEWARE = [

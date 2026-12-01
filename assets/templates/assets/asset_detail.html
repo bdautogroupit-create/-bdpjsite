@@ -1,0 +1,26 @@
+{% extends "servicedesk/base.html" %}
+{% load thai %}
+{% block title %}รายละเอียดอุปกรณ์{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h2>รายละเอียดอุปกรณ์</h2>
+  <dl>
+    <dt>รหัสทรัพย์สิน</dt><dd>{{ object.asset_no }}</dd>
+    <dt>ประเภท</dt><dd>{{ object.asset_type }}</dd>
+    <dt>สาขา</dt><dd>{{ object.branch }}</dd>
+    <dt>สถานะ</dt><dd>{{ object.status }}</dd>
+    <dt>ยี่ห้อ / รุ่น</dt><dd>{{ object.brand|default:"-" }} {{ object.model_name }}</dd>
+    <dt>Serial Number</dt><dd>{{ object.serial_number|default:"-" }}</dd>
+    <dt>ผู้ใช้งาน</dt><dd>{{ object.user_name|default:"-" }}</dd>
+    <dt>แผนก</dt><dd>{{ object.department|default:"-" }}</dd>
+    <dt>วันที่ซื้อ</dt><dd>{% if object.purchase_date %}{{ object.purchase_date|thai_date }}{% else %}-{% endif %}</dd>
+    <dt>ประกัน</dt><dd>{% if object.warranty_end %}หมดประกัน {{ object.warranty_end|thai_date }} ({{ object.warranty_state }}{% if object.warranty_days_left >= 0 %} เหลือ {{ object.warranty_days_left }} วัน{% endif %}){% else %}-{% endif %}</dd>
+    <dt>หมายเหตุ</dt><dd>{{ object.remark|default:"-"|linebreaksbr }}</dd>
+  </dl>
+  <div class="dact">
+    <a class="btn" href="{% url 'assets:asset_list' %}">กลับ</a>
+    {% if perms.assets.change_asset %}<a class="btn" href="{% url 'assets:asset_edit' object.pk %}">แก้ไข</a>{% endif %}
+    {% if perms.assets.delete_asset %}<a class="btn dg" href="{% url 'assets:asset_delete' object.pk %}">ลบ</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "servicedesk/base.html" %}
+{% block title %}ลบอุปกรณ์{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h2>ลบอุปกรณ์นี้หรือไม่</h2>
+  <p><b>{{ object.asset_no }}</b> {{ object.asset_type }} ({{ object.branch.code }})<br>การลบไม่สามารถย้อนกลับได้ ถ้าเลิกใช้อุปกรณ์แล้ว แนะนำให้เปลี่ยนสถานะเป็น "จำหน่ายแล้ว" แทนการลบ เพื่อเก็บประวัติไว้</p>
+  <form method="post">{% csrf_token %}
+    <div class="dact"><a class="btn" href="{% url 'assets:asset_list' %}">ยกเลิก</a><button class="btn dg" type="submit">ลบ</button></div>
+  </form>
+</section>
+{% endblock %}

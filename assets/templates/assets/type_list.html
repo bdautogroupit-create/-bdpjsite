@@ -1,0 +1,21 @@
+{% extends "servicedesk/base.html" %}
+{% block title %}จัดการประเภทอุปกรณ์{% endblock %}
+{% block content %}
+<h1>จัดการประเภทอุปกรณ์</h1>
+<p class="sub">เพิ่ม แก้ไข หรือลบประเภทอุปกรณ์ เช่น คอมพิวเตอร์ โน้ตบุ๊ก เครื่องพิมพ์ (ประเภทที่มีอุปกรณ์อยู่แล้วจะลบไม่ได้)</p>
+<section class="panel">
+  <div class="ph"><h2>ประเภททั้งหมด {{ object_list|length }} ประเภท</h2>
+    {% if perms.assets.add_assettype %}<a class="pri" href="{% url 'assets:assettype_add' %}">เพิ่มประเภทอุปกรณ์</a>{% endif %}</div>
+  <div class="tw"><table>
+    <thead><tr><th>ชื่อประเภทอุปกรณ์</th><th>จำนวนอุปกรณ์</th><th>จัดการ</th></tr></thead>
+    <tbody>
+    {% for t in object_list %}
+    <tr><td>{{ t.name }}</td><td>{{ t.asset_count }}</td>
+      <td class="act">
+        {% if perms.assets.change_assettype %}<a class="btn" href="{% url 'assets:assettype_edit' t.pk %}">แก้ไข</a>{% endif %}
+        {% if perms.assets.delete_assettype %}<a class="btn dg" href="{% url 'assets:assettype_delete' t.pk %}">ลบ</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3">ยังไม่มีประเภทอุปกรณ์ กด เพิ่มประเภทอุปกรณ์ เพื่อเริ่มต้น เช่น โน้ตบุ๊ก คอมพิวเตอร์ตั้งโต๊ะ เครื่องพิมพ์ จอภาพ</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}
