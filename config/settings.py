@@ -34,6 +34,12 @@ ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
 
 CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
 
+# ทำงานเฉพาะใน Codespaces (GitHub ตั้งตัวแปร CODESPACES ให้เอง) ไม่กระทบ Render
+if os.environ.get('CODESPACES'):
+    _domain = os.environ.get('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev')
+    ALLOWED_HOSTS += [f'.{_domain}']
+    CSRF_TRUSTED_ORIGINS += [f'https://*.{_domain}']
+
 
 # Application definition
 
