@@ -1,6 +1,6 @@
 # ไฟล์นี้ทำอะไร: ชุดทดสอบอัตโนมัติของระบบทะเบียนอุปกรณ์ IT รันด้วย: python manage.py test assets
 import io
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -8,9 +8,9 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from servicedesk.models import Branch
+from servicedesk.models import Branch, Category, Ticket
 
-from .models import Asset, AssetType
+from .models import Asset, AssetType, Department
 from .utils import warranty_state
 
 
@@ -42,8 +42,10 @@ class AssetTests(TestCase):
         cls.nr = Branch.objects.create(code="BDNR", name="นราธิวาส")
         cls.nb = AssetType.objects.create(name="โน้ตบุ๊ก")
         cls.pc = AssetType.objects.create(name="คอมพิวเตอร์")
-        make_asset("NB-001", cls.nb, cls.sk, warranty_days=30, brand="Dell", user_name="สมชาย")   # ประกันใกล้หมด
-        make_asset("PC-001", cls.pc, cls.sk, warranty_days=-10)                                   # หมดประกันแล้ว
+        cls.dept_a = Department.objects.create(name="แผนกศูนย์บริการ")
+        cls.dept_b = Department.objects.create(name="แผนกบุคคล")
+        make_asset("NB-001", cls.nb, cls.sk, warranty_days=30, brand="Dell", user_name="สมชาย", department=cls.dept_a)   # ประกันใกล้หมด
+        make_asset("PC-001", cls.pc, cls.sk, warranty_days=-10, department=cls.dept_b)                                   # หมดประกันแล้ว
         make_asset("NB-002", cls.nb, cls.nr, status="ส่งซ่อม", warranty_days=400)                # ในประกัน
         make_asset("PC-002", cls.pc, cls.nr, status="จำหน่ายแล้ว", warranty_days=-100)           # จำหน่ายแล้ว ไม่นับประกัน
         make_asset("PC-003", cls.pc, cls.nr, status="สำรอง")                                      # ไม่ระบุประกัน
@@ -52,7 +54,7 @@ class AssetTests(TestCase):
         for name in ("asset_dashboard", "asset_list", "asset_export", "asset_add"):
             self.assertEqual(self.client.get(reverse(f"assets:{name}")).status_code, 302, name)
         self.client.login(username="nobody", password="pw")
-        for name in ("asset_dashboard", "asset_list", "asset_export", "asset_add", "assettype_list"):
+        for name in ("asset_dashboard", "asset_list", "asset_export", "asset_add", "assettype_list", "department_list"):
             self.assertEqual(self.client.get(reverse(f"assets:{name}")).status_code, 403, name)
 
     def test_read_only_user(self):
@@ -76,6 +78,9 @@ class AssetTests(TestCase):
         self.assertEqual(count(warranty="expired"), 1)  # PC-002 จำหน่ายแล้ว ไม่นับ
         self.assertEqual(count(q="PC-00"), 3)
         self.assertEqual(count(q="สมชาย"), 1)
+        self.assertEqual(count(department="แผนกศูนย์บริการ"), 1)
+        self.assertEqual(count(department="แผนกบุคคล"), 1)
+        self.assertEqual(count(q="บุคคล"), 1)  # ค้นหาจากชื่อแผนกได้
 
     def test_pagination(self):
         self.client.login(username="admin", password="pw")
@@ -101,7 +106,7 @@ class AssetTests(TestCase):
         self.client.login(username="admin", password="pw")
         data = {"asset_no": " NB-100 ", "asset_type": self.nb.pk, "branch": self.sk.pk, "status": "ใช้งานอยู่",
                 "brand": "Dell", "model_name": "Latitude", "serial_number": "SN1", "user_name": "สมหญิง",
-                "department": "บัญชี", "purchase_date": "2026-01-01", "warranty_end": "2029-01-01", "remark": ""}
+                "department": self.dept_a.pk, "purchase_date": "2026-01-01", "warranty_end": "2029-01-01", "remark": ""}
         self.client.post(reverse("assets:asset_add"), data)
         a = Asset.objects.get(asset_no="NB-100")  # ตัดช่องว่างให้
         dup = self.client.post(reverse("assets:asset_add"), data)
@@ -152,3 +157,58 @@ class AssetTests(TestCase):
         summary = {row[0].value: row[1].value for row in wb["สรุป"].iter_rows()}
         self.assertEqual(summary["จำนวนอุปกรณ์"], 3)
         self.assertEqual(summary["สาขา"], "BDSK สงขลา")
+
+    # ---------- แผนก ----------
+    def test_department_management(self):
+        self.client.login(username="admin", password="pw")
+        self.client.post(reverse("assets:department_add"), {"name": "  แผนกศูนย์สี "})
+        d = Department.objects.get(name="แผนกศูนย์สี")
+        dup = self.client.post(reverse("assets:department_add"), {"name": "แผนกศูนย์สี"})
+        self.assertEqual(dup.status_code, 200)  # ชื่อซ้ำ ไม่บันทึก
+        self.client.post(reverse("assets:department_edit", args=[d.pk]), {"name": "แผนกสี"})
+        d.refresh_from_db()
+        self.assertEqual(d.name, "แผนกสี")
+        counts = {x.name: x.asset_count for x in self.client.get(reverse("assets:department_list")).context["object_list"]}
+        self.assertEqual(counts["แผนกศูนย์บริการ"], 1)
+        self.client.post(reverse("assets:department_delete", args=[d.pk]))
+        self.assertFalse(Department.objects.filter(pk=d.pk).exists())
+        r = self.client.post(reverse("assets:department_delete", args=[self.dept_a.pk]), follow=True)  # มีอุปกรณ์ใช้อยู่
+        self.assertContains(r, "ลบแผนกนี้ไม่ได้")
+        self.assertTrue(Department.objects.filter(pk=self.dept_a.pk).exists())
+
+    def test_department_is_a_dropdown_on_the_asset_form(self):
+        self.client.login(username="admin", password="pw")
+        r = self.client.get(reverse("assets:asset_add"))
+        self.assertContains(r, "แผนกศูนย์บริการ")
+        self.assertContains(r, "แผนกบุคคล")
+        self.assertContains(r, "— ไม่ระบุ —")
+
+    # ---------- เชื่อมกับงานแจ้งปัญหา ----------
+    def _ticket(self, asset, subject="จอเสีย"):
+        cat = Category.objects.get_or_create(name="อุปกรณ์ / ฮาร์ดแวร์")[0]
+        return Ticket.objects.create(branch=asset.branch, category=cat, asset=asset, subject=subject,
+                                     date=date(2026, 5, 4), opened_at=time(9, 0))
+
+    def test_ticket_history_shows_on_asset_pages(self):
+        self.client.login(username="admin", password="pw")
+        a = Asset.objects.get(asset_no="NB-001")
+        self._ticket(a)
+        self._ticket(a, "แบตเตอรี่เสื่อม")
+        detail = self.client.get(reverse("assets:asset_detail", args=[a.pk]))
+        self.assertContains(detail, "แบตเตอรี่เสื่อม")
+        self.assertEqual(detail.context["ticket_total"], 2)
+        counts = {x.asset_no: x.ticket_count for x in self.client.get(reverse("assets:asset_list")).context["page_obj"]}
+        self.assertEqual((counts["NB-001"], counts["PC-001"]), (2, 0))
+        top = self.client.get(reverse("assets:asset_dashboard")).context["top_repair"]
+        self.assertEqual([(x.asset_no, x.ticket_count) for x in top], [("NB-001", 2)])
+        tickets = self.client.get(reverse("servicedesk:ticket_list"), {"asset": a.pk})
+        self.assertEqual(tickets.context["paginator"].count, 2)
+
+    def test_asset_with_tickets_cannot_be_deleted(self):
+        self.client.login(username="admin", password="pw")
+        a = Asset.objects.get(asset_no="NB-001")
+        self._ticket(a)
+        r = self.client.post(reverse("assets:asset_delete", args=[a.pk]), follow=True)
+        self.assertContains(r, "ลบอุปกรณ์นี้ไม่ได้")
+        self.assertTrue(Asset.objects.filter(pk=a.pk).exists())
+

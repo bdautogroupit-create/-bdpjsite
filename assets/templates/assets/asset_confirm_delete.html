@@ -3,9 +3,15 @@
 {% block content %}
 <section class="panel narrow">
   <h2>ลบอุปกรณ์นี้หรือไม่</h2>
-  <p><b>{{ object.asset_no }}</b> {{ object.asset_type }} ({{ object.branch.code }})<br>การลบไม่สามารถย้อนกลับได้ ถ้าเลิกใช้อุปกรณ์แล้ว แนะนำให้เปลี่ยนสถานะเป็น "จำหน่ายแล้ว" แทนการลบ เพื่อเก็บประวัติไว้</p>
-  <form method="post">{% csrf_token %}
-    <div class="dact"><a class="btn" href="{% url 'assets:asset_list' %}">ยกเลิก</a><button class="btn dg" type="submit">ลบ</button></div>
-  </form>
+  <p><b>{{ object.asset_no }}</b> {{ object.asset_type }} ({{ object.branch.code }})</p>
+  {% if ticket_count %}
+    <p class="er">ลบไม่ได้ เพราะมีงานแจ้งปัญหาของอุปกรณ์นี้อยู่ {{ ticket_count }} งาน (ลบแล้วประวัติจะหาย) ถ้าเลิกใช้อุปกรณ์แล้ว ให้ใช้ปุ่ม แก้ไข เปลี่ยนสถานะเป็น "จำหน่ายแล้ว" แทน</p>
+    <div class="dact"><a class="btn" href="{% url 'assets:asset_list' %}">กลับ</a></div>
+  {% else %}
+    <p>การลบไม่สามารถย้อนกลับได้ ถ้าเลิกใช้อุปกรณ์แล้ว แนะนำให้เปลี่ยนสถานะเป็น "จำหน่ายแล้ว" แทนการลบ เพื่อเก็บประวัติไว้</p>
+    <form method="post">{% csrf_token %}
+      <div class="dact"><a class="btn" href="{% url 'assets:asset_list' %}">ยกเลิก</a><button class="btn dg" type="submit">ลบ</button></div>
+    </form>
+  {% endif %}
 </section>
 {% endblock %}

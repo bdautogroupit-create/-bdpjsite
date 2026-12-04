@@ -9,6 +9,7 @@
     <dt>เรื่อง</dt><dd>{{ object.subject }}</dd>
     <dt>ผู้ขอ</dt><dd>{{ object.requester|default:"-" }}</dd>
     <dt>หมวดปัญหา</dt><dd>{{ object.category }}</dd>
+    <dt>อุปกรณ์</dt><dd>{% if object.asset %}{% if perms.assets.view_asset %}<a href="{% url 'assets:asset_detail' object.asset.pk %}">{{ object.asset.asset_no }}</a>{% else %}{{ object.asset.asset_no }}{% endif %} {{ object.asset.asset_type }} {{ object.asset.brand }} {{ object.asset.model_name }}{% else %}-{% endif %}</dd>
     <dt>เปิดงาน</dt><dd>{{ object.date|thai_date }} เวลา {{ object.opened_at|time:"H:i" }} น.</dd>
     <dt>ปิดงาน</dt><dd>{% if object.closed_at %}{{ object.closed_on|thai_date }} เวลา {{ object.closed_at|time:"H:i" }} น.{% else %}ยังไม่ระบุ{% endif %}</dd>
     <dt>เวลาที่ใช้</dt><dd>{{ object.duration_minutes|minutes_th }}</dd>

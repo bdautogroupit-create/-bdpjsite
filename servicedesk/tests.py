@@ -10,6 +10,8 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
+from assets.models import Asset, AssetType
+
 from .models import Branch, Category, Ticket
 from .utils import compute_kpis
 
@@ -173,6 +175,55 @@ class ServiceDeskTests(TestCase):
                                   closed_date=date(2026, 5, 2), closed_at=time(9, 0))
         self.assertEqual(t.duration_minutes, 1380)
         self.assertTrue(t.carried_over)
+
+    # ---------- เชื่อมอุปกรณ์กับงานแจ้งปัญหา ----------
+    def _asset(self, no="NB-001", branch_code="BDSK", status="ใช้งานอยู่"):
+        atype = AssetType.objects.get_or_create(name="โน้ตบุ๊ก")[0]
+        return Asset.objects.create(asset_no=no, asset_type=atype, status=status,
+                                    branch=Branch.objects.get(code=branch_code))
+
+    def _ticket_data(self, **over):
+        data = {"branch": Branch.objects.get(code="BDSK").pk, "category": Category.objects.first().pk, "asset": "",
+                "subject": "ทดสอบอุปกรณ์", "requester": "", "status": "เรียบร้อย", "date": "2026-05-21",
+                "opened_at": "10:00", "closed_date": "", "closed_at": "10:30", "solution": "", "remark": ""}
+        data.update(over)
+        return data
+
+    def test_ticket_can_be_linked_to_an_asset(self):
+        self.client.login(username="admin", password="pw")
+        asset = self._asset()
+        self.client.post(reverse("servicedesk:ticket_add"), self._ticket_data(asset=asset.pk))
+        t = Ticket.objects.get(subject="ทดสอบอุปกรณ์")
+        self.assertEqual(t.asset, asset)
+        r = self.client.get(reverse("servicedesk:ticket_list"), {"asset": asset.pk})
+        self.assertEqual(r.context["paginator"].count, 1)
+        self.assertEqual(r.context["asset_filter"], asset)
+        self.assertContains(self.client.get(reverse("servicedesk:ticket_detail", args=[t.pk])), "NB-001")
+
+    def test_asset_is_optional(self):
+        self.client.login(username="admin", password="pw")
+        self.client.post(reverse("servicedesk:ticket_add"), self._ticket_data())
+        self.assertIsNone(Ticket.objects.get(subject="ทดสอบอุปกรณ์").asset)
+
+    def test_asset_must_belong_to_the_selected_branch(self):
+        self.client.login(username="admin", password="pw")
+        asset = self._asset(branch_code="BDNR")
+        r = self.client.post(reverse("servicedesk:ticket_add"), self._ticket_data(asset=asset.pk))
+        self.assertContains(r, "ไม่ตรงกับสาขาที่เลือก")
+        self.assertFalse(Ticket.objects.filter(subject="ทดสอบอุปกรณ์").exists())
+
+    def test_disposed_assets_are_not_offered_on_the_ticket_form(self):
+        self.client.login(username="admin", password="pw")
+        self._asset(no="LIVE-1")
+        self._asset(no="OLD-9", status="จำหน่ายแล้ว")
+        r = self.client.get(reverse("servicedesk:ticket_add"))
+        self.assertContains(r, "LIVE-1")
+        self.assertNotContains(r, "OLD-9")
+
+    def test_export_has_asset_column(self):
+        self.client.login(username="admin", password="pw")
+        ws = self._export()["รายการงาน"]
+        self.assertIn("อุปกรณ์", [c.value for c in ws[1]])
 
 
 class ImportCommandTests(TestCase):

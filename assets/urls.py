@@ -20,4 +20,9 @@ urlpatterns = [
     path("types/add/", views.AssetTypeCreate.as_view(), name="assettype_add"),
     path("types/<int:pk>/edit/", views.AssetTypeUpdate.as_view(), name="assettype_edit"),
     path("types/<int:pk>/delete/", views.AssetTypeDelete.as_view(), name="assettype_delete"),
+    # ตั้งค่า: แผนก
+    path("departments/", views.DepartmentList.as_view(), name="department_list"),
+    path("departments/add/", views.DepartmentCreate.as_view(), name="department_add"),
+    path("departments/<int:pk>/edit/", views.DepartmentUpdate.as_view(), name="department_edit"),
+    path("departments/<int:pk>/delete/", views.DepartmentDelete.as_view(), name="department_delete"),
 ]

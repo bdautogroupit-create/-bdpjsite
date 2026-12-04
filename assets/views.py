@@ -17,8 +17,8 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from servicedesk.models import Branch
 from servicedesk.views import page_links  # ตัวช่วยทำเลขหน้า ใช้ร่วมกับระบบแจ้งปัญหา
 
-from .forms import AssetForm, AssetTypeForm
-from .models import Asset, AssetType
+from .forms import AssetForm, AssetTypeForm, DepartmentForm
+from .models import Asset, AssetType, Department
 from .utils import WARRANTY_SOON_DAYS
 
 LIST_URL = reverse_lazy("assets:asset_list")
@@ -27,17 +27,19 @@ LIST_URL = reverse_lazy("assets:asset_list")
 # ======================================================================
 # 1) ตัวกรองรายการอุปกรณ์ (ใช้ร่วมกันทั้งหน้ารายการ แดชบอร์ด และปุ่มส่งออก Excel)
 # ======================================================================
-FILTER_KEYS = ("q", "branch", "type", "status", "warranty")
+FILTER_KEYS = ("q", "branch", "type", "department", "status", "warranty")
 
 
 def filter_assets(request):
-    """อุปกรณ์ที่ตรงกับตัวกรองใน URL: คำค้น / สาขา / ประเภท / สถานะ / ประกัน (soon = ใกล้หมด, expired = หมดแล้ว)"""
-    qs = Asset.objects.select_related("branch", "asset_type").order_by("branch__code", "asset_no")
+    """อุปกรณ์ที่ตรงกับตัวกรองใน URL: คำค้น / สาขา / ประเภท / แผนก / สถานะ / ประกัน (soon = ใกล้หมด, expired = หมดแล้ว)"""
+    qs = Asset.objects.select_related("branch", "asset_type", "department").order_by("branch__code", "asset_no")
     g = request.GET
     if g.get("branch"):
         qs = qs.filter(branch__code=g["branch"])
     if g.get("type"):
         qs = qs.filter(asset_type__name=g["type"])
+    if g.get("department"):
+        qs = qs.filter(department__name=g["department"])
     if g.get("status"):
         qs = qs.filter(status=g["status"])
     today = timezone.localdate()
@@ -49,7 +51,7 @@ def filter_assets(request):
     q = g.get("q", "").strip()
     if q:
         qs = qs.filter(Q(asset_no__icontains=q) | Q(brand__icontains=q) | Q(model_name__icontains=q)
-                       | Q(serial_number__icontains=q) | Q(user_name__icontains=q) | Q(department__icontains=q))
+                       | Q(serial_number__icontains=q) | Q(user_name__icontains=q) | Q(department__name__icontains=q))
     return qs
 
 
@@ -67,19 +69,27 @@ def _bars(items, key):
 @permission_required("assets.view_asset", raise_exception=True)
 def asset_dashboard(request):
     list_url = reverse("assets:asset_list")
-    assets = list(Asset.objects.select_related("branch", "asset_type"))
+    assets = list(Asset.objects.select_related("branch", "asset_type", "department"))
     live = [a for a in assets if a.status != Asset.Status.DISPOSED]  # ไม่นับที่จำหน่ายแล้วในกราฟและประกัน
     soon = sorted((a for a in live if a.warranty_state == "ใกล้หมดประกัน"), key=lambda a: a.warranty_end)
     expired = [a for a in live if a.warranty_state == "หมดประกันแล้ว"]
     by_status = Counter(a.status for a in assets)
     by_type = Counter(a.asset_type.name for a in live)
     by_branch = Counter(a.branch.code for a in live)
+    by_department = Counter(a.department.name for a in live if a.department)
 
     type_items = sorted(((t.name, t.name, by_type.get(t.name, 0)) for t in AssetType.objects.all()),
                         key=lambda x: (-x[2], x[0]))
     branch_items = sorted(((str(b), b.code, by_branch.get(b.code, 0)) for b in Branch.objects.all()),
                           key=lambda x: (-x[2], x[1]))
+    department_items = sorted(((d.name, d.name, by_department.get(d.name, 0)) for d in Department.objects.all()),
+                              key=lambda x: (-x[2], x[0]))
     status_items = [(label, value, by_status.get(value, 0)) for value, label in Asset.Status.choices]
+
+    # อุปกรณ์ที่มีงานแจ้งปัญหามากที่สุด 10 อันดับ (ดูว่าเครื่องไหนเสียบ่อย)
+    top_repair = (Asset.objects.select_related("branch", "asset_type")
+                  .annotate(ticket_count=Count("tickets")).filter(ticket_count__gt=0)
+                  .order_by("-ticket_count", "asset_no")[:10])
 
     status_url = lambda value: f"{list_url}?{urlencode({'status': value})}"
     kpi_cards = [
@@ -93,8 +103,9 @@ def asset_dashboard(request):
     return render(request, "assets/dashboard.html", {
         "total": len(assets), "kpi_cards": kpi_cards,
         "type_bars": _bars(type_items, "type"), "branch_bars": _bars(branch_items, "branch"),
+        "department_bars": _bars(department_items, "department"),
         "status_bars": _bars(status_items, "status"), "soon": soon[:10], "soon_total": len(soon),
-        "soon_days": WARRANTY_SOON_DAYS,
+        "soon_days": WARRANTY_SOON_DAYS, "top_repair": top_repair,
     })
 
 
@@ -108,7 +119,7 @@ class AssetList(PermissionRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        return filter_assets(self.request)
+        return filter_assets(self.request).annotate(ticket_count=Count("tickets"))  # จำนวนงานแจ้งปัญหาของแต่ละเครื่อง
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -116,6 +127,7 @@ class AssetList(PermissionRequiredMixin, ListView):
         ctx.update({
             "branches": Branch.objects.all(),
             "types": AssetType.objects.all(),
+            "departments": Department.objects.all(),
             "statuses": Asset.Status.choices,
             "f": {k: g.get(k, "") for k in FILTER_KEYS},
             "has_filter": any(g.get(k) for k in FILTER_KEYS),
@@ -128,8 +140,15 @@ class AssetList(PermissionRequiredMixin, ListView):
 
 class AssetDetail(PermissionRequiredMixin, DetailView):
     permission_required = "assets.view_asset"
-    queryset = Asset.objects.select_related("branch", "asset_type")
+    queryset = Asset.objects.select_related("branch", "asset_type", "department")
     template_name = "assets/asset_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        tickets = self.object.tickets.select_related("category").order_by("-date", "-id")  # งานแจ้งปัญหาของเครื่องนี้
+        ctx["ticket_total"] = tickets.count()
+        ctx["tickets"] = tickets[:10]
+        return ctx
 
 
 class AssetCreate(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
@@ -151,12 +170,21 @@ class AssetUpdate(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
 
 
 class AssetDelete(PermissionRequiredMixin, DeleteView):
+    """ลบได้เฉพาะอุปกรณ์ที่ยังไม่มีงานแจ้งปัญหาอ้างอิง (ถ้ามีให้เปลี่ยนสถานะเป็น "จำหน่ายแล้ว" แทน เพื่อเก็บประวัติ)"""
     model = Asset
     template_name = "assets/asset_confirm_delete.html"
     permission_required = "assets.delete_asset"
     success_url = LIST_URL
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["ticket_count"] = self.object.tickets.count()
+        return ctx
+
     def form_valid(self, form):
+        if self.object.tickets.exists():
+            messages.error(self.request, "ลบอุปกรณ์นี้ไม่ได้ เพราะมีงานแจ้งปัญหาของอุปกรณ์นี้อยู่ ให้เปลี่ยนสถานะเป็น จำหน่ายแล้ว แทน")
+            return redirect(self.get_success_url())
         messages.success(self.request, "ลบอุปกรณ์เรียบร้อยแล้ว")
         return super().form_valid(form)
 
@@ -178,6 +206,7 @@ def export_assets(request):
         ("คำค้น", g.get("q", "").strip() or "ทั้งหมด"),
         ("สาขา", str(branch) if branch else (g.get("branch") or "ทุกสาขา")),
         ("ประเภท", g.get("type") or "ทุกประเภท"),
+        ("แผนก", g.get("department") or "ทุกแผนก"),
         ("สถานะ", g.get("status") or "ทุกสถานะ"),
         ("ประกัน", warranty_labels.get(g.get("warranty"), "ทั้งหมด")),
     ]
@@ -241,3 +270,58 @@ class AssetTypeDelete(PermissionRequiredMixin, DeleteView):
             return redirect(self.get_success_url())
         messages.success(self.request, "ลบประเภทอุปกรณ์เรียบร้อยแล้ว")
         return super().form_valid(form)
+
+
+# ======================================================================
+# 5) ตั้งค่า: จัดการแผนก (เช่น แผนกศูนย์บริการ แผนกศูนย์สี แผนกบุคคล)
+# ======================================================================
+DEPARTMENT_LIST_URL = reverse_lazy("assets:department_list")
+
+
+class DepartmentList(PermissionRequiredMixin, ListView):
+    permission_required = "assets.view_department"
+    template_name = "assets/department_list.html"
+
+    def get_queryset(self):
+        return Department.objects.annotate(asset_count=Count("assets")).order_by("name")  # จำนวนอุปกรณ์ของแต่ละแผนก
+
+
+class DepartmentCreate(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Department
+    form_class = DepartmentForm
+    template_name = "servicedesk/settings_form.html"  # ใช้ฟอร์มตั้งค่ากลางร่วมกับสาขา/หมวดปัญหา/ประเภทอุปกรณ์
+    permission_required = "assets.add_department"
+    success_url = DEPARTMENT_LIST_URL
+    success_message = "เพิ่มแผนกเรียบร้อยแล้ว"
+    extra_context = {"title": "แผนก", "list_url": DEPARTMENT_LIST_URL}
+
+
+class DepartmentUpdate(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Department
+    form_class = DepartmentForm
+    template_name = "servicedesk/settings_form.html"
+    permission_required = "assets.change_department"
+    success_url = DEPARTMENT_LIST_URL
+    success_message = "บันทึกการแก้ไขเรียบร้อยแล้ว"
+    extra_context = {"title": "แผนก", "list_url": DEPARTMENT_LIST_URL}
+
+
+class DepartmentDelete(PermissionRequiredMixin, DeleteView):
+    """ลบได้เฉพาะแผนกที่ไม่มีอุปกรณ์ใช้อยู่"""
+    model = Department
+    template_name = "assets/department_confirm_delete.html"
+    permission_required = "assets.delete_department"
+    success_url = DEPARTMENT_LIST_URL
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["asset_count"] = self.object.assets.count()
+        return ctx
+
+    def form_valid(self, form):
+        if self.object.assets.exists():
+            messages.error(self.request, "ลบแผนกนี้ไม่ได้ เพราะยังมีอุปกรณ์ใช้อยู่")
+            return redirect(self.get_success_url())
+        messages.success(self.request, "ลบแผนกเรียบร้อยแล้ว")
+        return super().form_valid(form)
+

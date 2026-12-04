@@ -38,6 +38,8 @@ class Ticket(models.Model):
 
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="tickets", verbose_name="สาขา")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="tickets", verbose_name="หมวดปัญหา")
+    asset = models.ForeignKey("assets.Asset", on_delete=models.PROTECT, null=True, blank=True,
+                              related_name="tickets", verbose_name="อุปกรณ์ที่เกี่ยวข้อง")
     subject = models.CharField("เรื่อง", max_length=255)
     requester = models.CharField("ผู้ขอ", max_length=100, blank=True)
     date = models.DateField("วันที่เปิด")

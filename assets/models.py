@@ -17,6 +17,19 @@ class AssetType(models.Model):
         return self.name
 
 
+class Department(models.Model):
+    """แผนก เช่น แผนกศูนย์บริการ แผนกศูนย์สี แผนกบุคคล (จัดการได้ที่เมนู ตั้งค่า > จัดการแผนก)"""
+    name = models.CharField("แผนก", max_length=100, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "แผนก"
+        verbose_name_plural = "แผนก"
+
+    def __str__(self):
+        return self.name
+
+
 class Asset(models.Model):
     class Status(models.TextChoices):
         IN_USE = "ใช้งานอยู่", "ใช้งานอยู่"
@@ -32,7 +45,8 @@ class Asset(models.Model):
     model_name = models.CharField("รุ่น", max_length=100, blank=True)
     serial_number = models.CharField("Serial Number", max_length=100, blank=True)
     user_name = models.CharField("ผู้ใช้งาน / ผู้รับผิดชอบ", max_length=100, blank=True)
-    department = models.CharField("แผนก", max_length=100, blank=True)
+    department = models.ForeignKey(Department, on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name="assets", verbose_name="แผนก")
     purchase_date = models.DateField("วันที่ซื้อ", null=True, blank=True)
     warranty_end = models.DateField("วันหมดประกัน", null=True, blank=True)
     remark = models.TextField("หมายเหตุ", blank=True)

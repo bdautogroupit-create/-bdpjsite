@@ -202,13 +202,15 @@ def dashboard(request):
 LIST_URL = reverse_lazy("servicedesk:ticket_list")  # ทำรายการเสร็จแล้วกลับมาหน้ารายการงาน
 
 
-FILTER_KEYS = ("q", "branch", "category", "status")  # ตัวกรองที่ใช้ในหน้ารายการงาน
+FILTER_KEYS = ("q", "branch", "category", "status", "asset")  # ตัวกรองที่ใช้ในหน้ารายการงาน
 
 
 def filter_tickets(request):
     """งานที่ตรงกับตัวกรองใน URL (คำค้น/สาขา/หมวด/สถานะ) ใช้ร่วมกันทั้งหน้ารายการงานและปุ่มส่งออก Excel"""
-    qs = Ticket.objects.select_related("branch", "category")  # เรียงใหม่→เก่าตาม Meta ของโมเดล
+    qs = Ticket.objects.select_related("branch", "category", "asset")  # เรียงใหม่→เก่าตาม Meta ของโมเดล
     g = request.GET
+    if g.get("asset", "").isdigit():  # ?asset=12 = เฉพาะงานของอุปกรณ์เครื่องนั้น (ลิงก์มาจากทะเบียนอุปกรณ์)
+        qs = qs.filter(asset_id=int(g["asset"]))
     if g.get("branch"):
         qs = qs.filter(branch__code=g["branch"])
     if g.get("category"):
@@ -242,6 +244,9 @@ class TicketList(LoginRequiredMixin, ListView):
         })
         ctx["pages"], ctx["prev_url"], ctx["next_url"] = page_links(self.request, ctx["page_obj"])
         ctx["export_qs"] = urlencode({k: g[k] for k in FILTER_KEYS if g.get(k)})  # ส่งตัวกรองเดียวกันไปให้ปุ่มส่งออก
+        if g.get("asset", "").isdigit():
+            from assets.models import Asset
+            ctx["asset_filter"] = Asset.objects.select_related("asset_type").filter(pk=int(g["asset"])).first()
         return ctx
 
 
@@ -256,11 +261,16 @@ def export_tickets(request):
 
     g = request.GET
     branch = Branch.objects.filter(code=g["branch"]).first() if g.get("branch") else None
+    asset = None
+    if g.get("asset", "").isdigit():
+        from assets.models import Asset
+        asset = Asset.objects.filter(pk=int(g["asset"])).first()
     conditions = [
         ("คำค้น", g.get("q", "").strip() or "ทั้งหมด"),
         ("สาขา", str(branch) if branch else (g.get("branch") or "ทุกสาขา")),
         ("หมวดปัญหา", g.get("category") or "ทุกหมวด"),
         ("สถานะ", g.get("status") or "ทุกสถานะ"),
+        ("อุปกรณ์", asset.asset_no if asset else "ทั้งหมด"),
     ]
     now = timezone.localtime()
     wb = build_tickets_workbook(filter_tickets(request), conditions, request.user.get_username(), now)
@@ -271,7 +281,7 @@ def export_tickets(request):
 
 
 class TicketDetail(LoginRequiredMixin, DetailView):
-    queryset = Ticket.objects.select_related("branch", "category")
+    queryset = Ticket.objects.select_related("branch", "category", "asset", "asset__asset_type")
     template_name = "servicedesk/ticket_detail.html"
 
 
@@ -365,7 +375,7 @@ class BranchList(BranchSettings, SettingsMixin, ListView):
     template_name = "servicedesk/settings_branch_list.html"
 
     def get_queryset(self):
-        return Branch.objects.annotate(ticket_count=Count("tickets")).order_by("code")
+        return Branch.objects.annotate(ticket_count=Count("tickets"))  # จำนวนงานของแต่ละสาขา
 
 
 class BranchCreate(BranchSettings, SettingsCreate):
@@ -394,7 +404,8 @@ class CategoryList(CategorySettings, SettingsMixin, ListView):
     template_name = "servicedesk/settings_category_list.html"
 
     def get_queryset(self):
-        return Category.objects.annotate(ticket_count=Count("tickets")).order_by("name")
+        return Category.objects.annotate(ticket_count=Count("tickets"))
+
 
 class CategoryCreate(CategorySettings, SettingsCreate):
     permission_required = "servicedesk.add_category"

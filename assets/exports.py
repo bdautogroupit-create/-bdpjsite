@@ -34,7 +34,7 @@ def build_assets_workbook(assets, conditions, exported_by, now):
     for i, a in enumerate(assets, 1):
         ws.append([
             i, a.asset_no, a.asset_type.name, str(a.branch), a.brand, a.model_name, a.serial_number,
-            a.user_name, a.department, a.status,
+            a.user_name, a.department.name if a.department else "", a.status,
             thai_date(a.purchase_date) if a.purchase_date else "",
             thai_date(a.warranty_end) if a.warranty_end else "",
             a.warranty_state, a.remark,

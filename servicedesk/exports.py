@@ -9,7 +9,7 @@ from .utils import compute_kpis, fmt_minutes
 # (หัวคอลัมน์, ความกว้าง) เรียงตามคอลัมน์ในชีต "รายการงาน"
 COLUMNS = [
     ("ลำดับ", 7), ("วันที่เปิด", 15), ("เวลาที่เปิด", 11), ("วันที่ปิด", 15), ("เวลาที่ปิด", 11),
-    ("สาขา", 26), ("เรื่อง", 40), ("ผู้ขอ", 16), ("หมวดปัญหา", 24), ("วิธีแก้ไขปัญหา", 45),
+    ("สาขา", 26), ("เรื่อง", 40), ("ผู้ขอ", 16), ("หมวดปัญหา", 24), ("อุปกรณ์", 20), ("วิธีแก้ไขปัญหา", 45),
     ("สถานะ", 15), ("เวลาที่ใช้", 15), ("เวลาที่ใช้ (นาที)", 16), ("หมายเหตุ", 32),
 ]
 HEADER_FILL = PatternFill("solid", fgColor="1F6F5C")
@@ -37,7 +37,7 @@ def build_tickets_workbook(tickets, conditions, exported_by, now):
         ws.append([
             i, thai_date(t.date), t.opened_at.strftime("%H:%M"),
             thai_date(t.closed_on) if done else "", t.closed_at.strftime("%H:%M") if done else "",
-            str(t.branch), t.subject, t.requester, t.category.name, t.solution, t.status,
+            str(t.branch), t.subject, t.requester, t.category.name, t.asset.asset_no if t.asset else "", t.solution, t.status,
             fmt_minutes(t.duration_minutes), t.duration_minutes, t.remark,
         ])
     for col, (_, width) in enumerate(COLUMNS, 1):

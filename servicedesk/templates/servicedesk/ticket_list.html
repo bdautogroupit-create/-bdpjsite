@@ -9,6 +9,7 @@
   <div class="ph"><h2>ค้นหา</h2>
     {% if perms.servicedesk.add_ticket %}<a class="pri" href="{% url 'servicedesk:ticket_add' %}">เพิ่มงานใหม่</a>{% endif %}</div>
   <form method="get" class="filters">
+    {% if f.asset %}<input type="hidden" name="asset" value="{{ f.asset }}">{% endif %}
     <label>คำค้น (เรื่อง ผู้ขอ วิธีแก้ไข)<input name="q" value="{{ f.q }}" placeholder="เช่น Dealer Pro"></label>
     <label>สาขา<select name="branch"><option value="">ทุกสาขา</option>
       {% for b in branches %}<option value="{{ b.code }}"{% if f.branch == b.code %} selected{% endif %}>{{ b }}</option>{% endfor %}</select></label>
@@ -21,6 +22,10 @@
   </form>
 </section>
 
+{% if asset_filter %}
+<div class="fbar"><span>กำลังดูงานของอุปกรณ์:</span><span class="chip">{{ asset_filter.asset_no }} {{ asset_filter.asset_type }}</span>
+  <a class="clr" href="{% url 'servicedesk:ticket_list' %}">ดูงานทั้งหมด</a></div>
+{% endif %}
 <section class="panel">
   <div class="ph"><h2>พบ {{ total }} รายการ</h2>
     {% if total %}<a class="btn btn-lg" href="{% url 'servicedesk:ticket_export' %}{% if export_qs %}?{{ export_qs }}{% endif %}">ส่งออก Excel</a>{% endif %}</div>
@@ -28,7 +33,7 @@
     <thead><tr><th>วันที่เปิด</th><th>สาขา</th><th>เรื่อง</th><th>หมวด</th><th>เวลาที่ใช้</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
     <tbody>
     {% for t in page_obj %}
-    <tr><td>{{ t.date|thai_short }}</td><td>{{ t.branch }}</td><td>{{ t.subject }}</td><td>{{ t.category }}</td>
+    <tr><td>{{ t.date|thai_short }}</td><td>{{ t.branch }}</td><td>{{ t.subject }}{% if t.asset %}<br><span class="mu">อุปกรณ์: {{ t.asset.asset_no }}</span>{% endif %}</td><td>{{ t.category }}</td>
       <td>{{ t.duration_minutes|minutes_th }}</td><td>{{ t.status }}</td>
       <td class="act"><a class="btn" href="{% url 'servicedesk:ticket_detail' t.pk %}">รายละเอียด</a>
         {% if perms.servicedesk.change_ticket %}<a class="btn" href="{% url 'servicedesk:ticket_edit' t.pk %}">แก้ไข</a>{% endif %}
