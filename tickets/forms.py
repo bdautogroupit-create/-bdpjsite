@@ -19,7 +19,6 @@ class TicketForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         service_type = kwargs.pop('service_type', None)
         super().__init__(*args, **kwargs)
-        
         if service_type:
             self.fields['category'].queryset = Category.objects.filter(service_type=service_type)
             self.fields['asset'].queryset = Asset.objects.filter(category_type=service_type)

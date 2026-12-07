@@ -4,7 +4,7 @@
     <div class="col-md-4">
         <div class="card shadow-sm">
             <div class="card-header bg-white text-center py-3">
-                <h5 class="mb-0 fw-bold text-primary">เข้าสู่ระบบแจ้งซ่อมออนไลน์</h5>
+                <h5 class="mb-0 fw-bold" style="color: #1e3a5f;">เข้าสู่ระบบแจ้งซ่อมออนไลน์</h5>
             </div>
             <div class="card-body p-4">
                 <form method="post">
@@ -20,8 +20,14 @@
                     {% if form.errors %}
                         <div class="alert alert-danger py-2 small">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</div>
                     {% endif %}
-                    <button type="submit" class="btn btn-primary w-100 fw-bold">เข้าสู่ระบบ</button>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold" style="background-color: #1e3a5f; border-color: #1e3a5f;">เข้าสู่ระบบ</button>
                 </form>
+
+                <hr class="my-4">
+                <div class="text-center">
+                    <p class="text-muted small mb-2">ยังไม่มีบัญชีผู้ใช้งานใช่หรือไม่?</p>
+                    <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-sm w-100 fw-bold">📝 ลงทะเบียนพนักงานใหม่</a>
+                </div>
             </div>
         </div>
     </div>

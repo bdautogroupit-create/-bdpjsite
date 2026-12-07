@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h4 class="fw-bold mb-0">📊 ภาพรวมสถิติระบบแจ้งซ่อม (Service Desk Dashboard)</h4>
     <div class="d-flex gap-2">
         <a href="{% url 'ticket_create' 'IT' %}" class="btn btn-primary fw-bold">+ 💻 แจ้งซ่อม IT</a>
@@ -8,102 +8,113 @@
     </div>
 </div>
 
-<!-- การ์ดสรุปตัวเลขภาพรวม -->
+<!-- แถบดาวน์โหลดรายงานประจำเดือน -->
+<div class="card shadow-sm mb-4 border-success">
+    <div class="card-body py-3">
+        <form action="{% url 'export_tickets_csv' %}" method="get" class="row g-2 align-items-center">
+            <div class="col-md-auto">
+                <span class="fw-bold text-success">📥 ส่งออกรายงานสรุปประจำเดือน (Excel / CSV):</span>
+            </div>
+            <div class="col-md-3">
+                <input type="month" name="month" class="form-control form-control-sm" value="{{ current_month }}">
+            </div>
+            <div class="col-md-3">
+                <select name="service_type" class="form-select form-select-sm">
+                    <option value="">ทั้งหมด (IT + อาคาร)</option>
+                    <option value="IT">เฉพาะงานซ่อม IT</option>
+                    <option value="BUILDING">เฉพาะงานซ่อมอาคาร</option>
+                </select>
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-success btn-sm fw-bold px-3">ดาวน์โหลดไฟล์ Excel (.csv)</button>
+                <a href="{% url 'export_tickets_csv' %}" class="btn btn-outline-secondary btn-sm">ดาวน์โหลดข้อมูลทั้งหมด</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- การ์ดสรุปตัวเลขรวมทั้งหมด -->
 <div class="row g-3 mb-4">
-    <div class="col-md-3 col-6">
-        <div class="card shadow-sm border-0 border-start border-4 border-dark h-100">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-4 border-dark h-100">
             <div class="card-body">
-                <div class="text-muted small fw-bold">ใบแจ้งซ่อมทั้งหมด</div>
+                <div class="text-muted small">ใบแจ้งซ่อมทั้งหมด</div>
                 <h2 class="fw-bold mb-0 mt-1">{{ total_count }}</h2>
             </div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
-        <div class="card shadow-sm border-0 border-start border-4 border-danger h-100">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-4 border-danger h-100">
             <div class="card-body">
                 <div class="text-danger small fw-bold">รอดำเนินการ (งานค้าง)</div>
                 <h2 class="fw-bold text-danger mb-0 mt-1">{{ open_count }}</h2>
             </div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
-        <div class="card shadow-sm border-0 border-start border-4 border-primary h-100">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-4 border-primary h-100">
             <div class="card-body">
                 <div class="text-primary small fw-bold">กำลังซ่อม / รออะไหล่</div>
-                <h2 class="fw-bold text-primary mb-0 mt-1">{{ in_progress_count }}</h2>
+                <h2 class="fw-bold text-primary mb-0 mt-1">{{ progress_count }}</h2>
             </div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
-        <div class="card shadow-sm border-0 border-start border-4 border-success h-100">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-start border-4 border-success h-100">
             <div class="card-body">
                 <div class="text-success small fw-bold">ซ่อมเสร็จแล้ว / ปิดงาน</div>
-                <h2 class="fw-bold text-success mb-0 mt-1">{{ resolved_count }}</h2>
+                <h2 class="fw-bold text-success mb-0 mt-1">{{ done_count }}</h2>
             </div>
         </div>
     </div>
 </div>
 
-<!-- การ์ดแยกสถิติ IT และ อาคาร -->
-<div class="row g-4 mb-4">
-    <!-- ฝั่ง IT -->
+<!-- การ์ดแยกสถิติ 2 แผนก (IT vs อาคาร) -->
+<div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0 text-primary">💻 สถิติงานซ่อม IT (ทั้งหมด {{ it_stats.total }} งาน)</h6>
+                <h6 class="mb-0 fw-bold text-primary">💻 สถิติงานซ่อม IT (ทั้งหมด {{ it_total }} งาน)</h6>
                 <a href="{% url 'ticket_list_it' %}" class="btn btn-outline-primary btn-sm">ดูรายการ IT</a>
             </div>
             <div class="card-body">
-                <div class="row text-center g-2">
-                    <div class="col-4">
-                        <div class="p-3 bg-light rounded">
-                            <div class="small text-muted">งานค้าง</div>
-                            <h4 class="fw-bold text-danger mb-0">{{ it_stats.open }}</h4>
-                        </div>
+                <div class="row text-center">
+                    <div class="col-4 border-end">
+                        <div class="text-muted small">งานค้าง</div>
+                        <h4 class="fw-bold text-danger mb-0">{{ it_open }}</h4>
+                    </div>
+                    <div class="col-4 border-end">
+                        <div class="text-muted small">กำลังซ่อม</div>
+                        <h4 class="fw-bold text-primary mb-0">{{ it_progress }}</h4>
                     </div>
                     <div class="col-4">
-                        <div class="p-3 bg-light rounded">
-                            <div class="small text-muted">กำลังซ่อม</div>
-                            <h4 class="fw-bold text-primary mb-0">{{ it_stats.in_progress }}</h4>
-                        </div>
-                    </div>
-                    <div class="col-4">
-                        <div class="p-3 bg-light rounded">
-                            <div class="small text-muted">เสร็จแล้ว</div>
-                            <h4 class="fw-bold text-success mb-0">{{ it_stats.resolved }}</h4>
-                        </div>
+                        <div class="text-muted small">เสร็จแล้ว</div>
+                        <h4 class="fw-bold text-success mb-0">{{ it_done }}</h4>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ฝั่งอาคาร -->
     <div class="col-md-6">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0 text-dark">🏢 สถิติงานซ่อมอาคาร (ทั้งหมด {{ bd_stats.total }} งาน)</h6>
+                <h6 class="mb-0 fw-bold text-dark">🏢 สถิติงานซ่อมอาคาร (ทั้งหมด {{ bd_total }} งาน)</h6>
                 <a href="{% url 'ticket_list_building' %}" class="btn btn-outline-dark btn-sm">ดูรายการอาคาร</a>
             </div>
             <div class="card-body">
-                <div class="row text-center g-2">
-                    <div class="col-4">
-                        <div class="p-3 bg-light rounded">
-                            <div class="small text-muted">งานค้าง</div>
-                            <h4 class="fw-bold text-danger mb-0">{{ bd_stats.open }}</h4>
-                        </div>
+                <div class="row text-center">
+                    <div class="col-4 border-end">
+                        <div class="text-muted small">งานค้าง</div>
+                        <h4 class="fw-bold text-danger mb-0">{{ bd_open }}</h4>
+                    </div>
+                    <div class="col-4 border-end">
+                        <div class="text-muted small">กำลังซ่อม</div>
+                        <h4 class="fw-bold text-primary mb-0">{{ bd_progress }}</h4>
                     </div>
                     <div class="col-4">
-                        <div class="p-3 bg-light rounded">
-                            <div class="small text-muted">กำลังซ่อม</div>
-                            <h4 class="fw-bold text-primary mb-0">{{ bd_stats.in_progress }}</h4>
-                        </div>
-                    </div>
-                    <div class="col-4">
-                        <div class="p-3 bg-light rounded">
-                            <div class="small text-muted">เสร็จแล้ว</div>
-                            <h4 class="fw-bold text-success mb-0">{{ bd_stats.resolved }}</h4>
-                        </div>
+                        <div class="text-muted small">เสร็จแล้ว</div>
+                        <h4 class="fw-bold text-success mb-0">{{ bd_done }}</h4>
                     </div>
                 </div>
             </div>
@@ -111,11 +122,11 @@
     </div>
 </div>
 
-<!-- รายการแจ้งซ่อมล่าสุด 5 รายการ -->
+<!-- ตารางรายการแจ้งซ่อมล่าสุด -->
 <div class="card shadow-sm mb-5">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h6 class="fw-bold mb-0">🕒 รายการแจ้งซ่อมล่าสุด</h6>
-        <a href="{% url 'ticket_list' %}" class="btn btn-sm btn-link text-decoration-none">ดูทั้งหมด →</a>
+        <h6 class="mb-0 fw-bold">🕒 รายการแจ้งซ่อมล่าสุด</h6>
+        <a href="{% url 'ticket_list' %}" class="text-decoration-none small">ดูทั้งหมด →</a>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

@@ -1,59 +1,48 @@
+import csv
+from django.http import HttpResponse
+from django.utils import timezone
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import Ticket
 from .forms import TicketForm, TicketCommentForm
 
-def _get_accessible_tickets(user):
+def _get_filtered_tickets(user):
     tickets = Ticket.objects.all().order_by('-created_at')
     if user.role == 'IT_TECH':
-        return tickets.filter(service_type='IT')
+        tickets = tickets.filter(service_type='IT')
     elif user.role == 'MAINT_TECH':
-        return tickets.filter(service_type='BUILDING')
+        tickets = tickets.filter(service_type='BUILDING')
     elif user.role == 'USER' and not user.is_superuser:
-        return tickets.filter(requester=user)
+        tickets = tickets.filter(requester=user)
     return tickets
 
 @login_required
 def dashboard(request):
-    tickets = _get_accessible_tickets(request.user)
-    
-    total_count = tickets.count()
-    open_count = tickets.filter(status='OPEN').count()
-    in_progress_count = tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count()
-    resolved_count = tickets.filter(status__in=['RESOLVED', 'CLOSED']).count()
-    
+    tickets = _get_filtered_tickets(request.user)
     it_tickets = tickets.filter(service_type='IT')
-    it_stats = {
-        'total': it_tickets.count(),
-        'open': it_tickets.filter(status='OPEN').count(),
-        'in_progress': it_tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count(),
-        'resolved': it_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count(),
-    }
-    
     bd_tickets = tickets.filter(service_type='BUILDING')
-    bd_stats = {
-        'total': bd_tickets.count(),
-        'open': bd_tickets.filter(status='OPEN').count(),
-        'in_progress': bd_tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count(),
-        'resolved': bd_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count(),
+
+    context = {
+        'total_count': tickets.count(),
+        'open_count': tickets.filter(status='OPEN').count(),
+        'progress_count': tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count(),
+        'done_count': tickets.filter(status__in=['RESOLVED', 'CLOSED']).count(),
+        'it_total': it_tickets.count(),
+        'it_open': it_tickets.filter(status='OPEN').count(),
+        'it_progress': it_tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count(),
+        'it_done': it_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count(),
+        'bd_total': bd_tickets.count(),
+        'bd_open': bd_tickets.filter(status='OPEN').count(),
+        'bd_progress': bd_tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count(),
+        'bd_done': bd_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count(),
+        'recent_tickets': tickets[:5],
+        'current_month': timezone.localdate().strftime('%Y-%m'),
     }
-    
-    recent_tickets = tickets[:5]
-    
-    return render(request, 'tickets/dashboard.html', {
-        'total_count': total_count,
-        'open_count': open_count,
-        'in_progress_count': in_progress_count,
-        'resolved_count': resolved_count,
-        'it_stats': it_stats,
-        'bd_stats': bd_stats,
-        'recent_tickets': recent_tickets,
-    })
+    return render(request, 'tickets/dashboard.html', context)
 
 @login_required
 def ticket_list(request, service_type=None):
-    tickets = _get_accessible_tickets(request.user)
-
+    tickets = _get_filtered_tickets(request.user)
     page_title = "รายการใบแจ้งซ่อมทั้งหมด"
     if service_type == 'IT':
         tickets = tickets.filter(service_type='IT')
@@ -124,3 +113,65 @@ def ticket_detail(request, pk):
         'comments': comments,
         'comment_form': comment_form,
     })
+
+@login_required
+def ticket_print(request, pk):
+    ticket = get_object_or_404(Ticket, pk=pk)
+    comments = ticket.comments.all()
+    return render(request, 'tickets/ticket_print.html', {
+        'ticket': ticket,
+        'comments': comments,
+    })
+
+@login_required
+def export_tickets_csv(request):
+    tickets = _get_filtered_tickets(request.user)
+    service_type = request.GET.get('service_type')
+    month_str = request.GET.get('month')
+
+    filename_parts = ["service_desk_report"]
+    if service_type in ['IT', 'BUILDING']:
+        tickets = tickets.filter(service_type=service_type)
+        filename_parts.append(service_type.lower())
+
+    if month_str and '-' in month_str:
+        try:
+            year, month = map(int, month_str.split('-'))
+            tickets = tickets.filter(created_at__year=year, created_at__month=month)
+            filename_parts.append(month_str)
+        except ValueError:
+            pass
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = f'attachment; filename="{"_".join(filename_parts)}.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'เลขที่ใบงาน', 'ประเภทบริการ', 'หมวดหมู่', 'หัวข้อปัญหา', 'รายละเอียดอาการเสีย',
+        'สถานที่เกิดเหตุ', 'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะงาน',
+        'ผู้แจ้งซ่อม', 'ช่างผู้รับผิดชอบ', 'วันที่แจ้งซ่อม', 'อัปเดตล่าสุด'
+    ])
+
+    for t in tickets:
+        requester_name = f"{t.requester.first_name} {t.requester.last_name}".strip() or t.requester.username
+        tech_name = "-"
+        if t.assigned_to:
+            tech_name = f"{t.assigned_to.first_name} {t.assigned_to.last_name}".strip() or t.assigned_to.username
+
+        writer.writerow([
+            f"#{t.id}",
+            t.get_service_type_display(),
+            t.category.name if t.category else "-",
+            t.title,
+            t.description,
+            str(t.location) if t.location else "-",
+            str(t.asset) if t.asset else "-",
+            t.get_priority_display(),
+            t.get_status_display(),
+            requester_name,
+            tech_name,
+            timezone.localtime(t.created_at).strftime('%d/%m/%Y %H:%M'),
+            timezone.localtime(t.updated_at).strftime('%d/%m/%Y %H:%M'),
+        ])
+
+    return response

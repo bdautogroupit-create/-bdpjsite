@@ -17,4 +17,3 @@ class TicketAdmin(admin.ModelAdmin):
 class TicketCommentAdmin(admin.ModelAdmin):
     list_display = ('ticket', 'author', 'message', 'created_at')
     list_filter = ('created_at',)
-    search_fields = ('message', 'author__username', 'ticket__title')
