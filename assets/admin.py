@@ -1,21 +1,14 @@
-# ไฟล์นี้ทำอะไร: หน้า /admin สำหรับจัดการประเภทอุปกรณ์และอุปกรณ์
 from django.contrib import admin
+from .models import Location, Asset
 
-from .models import Asset, AssetType, Department
-
-
-@admin.register(AssetType)
-class AssetTypeAdmin(admin.ModelAdmin):
-    search_fields = ("name",)
-
-
-@admin.register(Department)
-class DepartmentAdmin(admin.ModelAdmin):
-    search_fields = ("name",)
-
+@admin.register(Location)
+class LocationAdmin(admin.ModelAdmin):
+    list_display = ('building', 'floor', 'room_or_zone')
+    list_filter = ('building', 'floor')
+    search_fields = ('building', 'room_or_zone')
 
 @admin.register(Asset)
 class AssetAdmin(admin.ModelAdmin):
-    list_display = ("asset_no", "asset_type", "branch", "brand", "model_name", "user_name", "department", "status", "warranty_end")
-    list_filter = ("branch", "asset_type", "department", "status")
-    search_fields = ("asset_no", "serial_number", "brand", "model_name", "user_name", "department")
+    list_display = ('asset_code', 'name', 'category_type', 'location', 'serial_number')
+    list_filter = ('category_type', 'location__building')
+    search_fields = ('asset_code', 'name', 'serial_number')

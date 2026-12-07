@@ -1,0 +1,48 @@
+{% load django_bootstrap5 %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแจ้งซ่อมออนไลน์ (Service Desk)</title>
+    {% bootstrap_css %}
+    {% bootstrap_javascript %}
+    <style>
+        body { background-color: #f8f9fa; }
+        .navbar-navy { background-color: #1e3a5f; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-navy mb-4 shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'dashboard' %}">🛠️ Service Desk</a>
+            
+            {% if user.is_authenticated %}
+            <div class="navbar-nav me-auto ms-3">
+                <a class="nav-link text-white fw-bold" href="{% url 'dashboard' %}">📊 ภาพรวมสถิติ</a>
+                <a class="nav-link text-white" href="{% url 'ticket_list' %}">📋 งานทั้งหมด</a>
+                <a class="nav-link text-white" href="{% url 'ticket_list_it' %}">💻 แจ้งซ่อม IT</a>
+                <a class="nav-link text-white" href="{% url 'ticket_list_building' %}">🏢 แจ้งซ่อมอาคาร</a>
+            </div>
+            {% endif %}
+
+            <div class="d-flex align-items-center text-white">
+                {% if user.is_authenticated %}
+                    <span class="me-3 small">สวัสดี, {{ user.first_name|default:user.username }} ({{ user.get_role_display }})</span>
+                    {% if user.is_staff %}
+                        <a href="/admin/" class="btn btn-outline-light btn-sm me-2">จัดการหลังบ้าน</a>
+                    {% endif %}
+                    <form action="{% url 'logout' %}" method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-light btn-sm fw-bold" style="color: #1e3a5f;">ออกจากระบบ</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

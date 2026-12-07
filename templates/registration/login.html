@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white text-center py-3">
+                <h5 class="mb-0 fw-bold text-primary">เข้าสู่ระบบแจ้งซ่อมออนไลน์</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">ชื่อผู้ใช้งาน (Username)</label>
+                        <input type="text" name="username" class="form-control" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">รหัสผ่าน (Password)</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    {% if form.errors %}
+                        <div class="alert alert-danger py-2 small">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">เข้าสู่ระบบ</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
