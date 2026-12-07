@@ -1,0 +1,81 @@
+{% load django_bootstrap5 %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบแจ้งซ่อมออนไลน์ - Service Desk</title>
+    {% bootstrap_css %}
+    <style>
+        body { background-color: #f4f6f9; }
+        .navbar-custom { background-color: #162b4d; }
+        .login-card {
+            max-width: 440px;
+            margin: 60px auto;
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .btn-navy {
+            background-color: #162b4d;
+            color: #fff;
+        }
+        .btn-navy:hover {
+            background-color: #0f1e36;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark navbar-custom px-4">
+    <a class="navbar-brand fw-bold" href="/">📋 Service Desk</a>
+</nav>
+
+<div class="container">
+    <div class="card login-card p-4">
+        <h4 class="text-center fw-bold mb-4">เข้าสู่ระบบแจ้งซ่อมออนไลน์</h4>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-success" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if form.errors %}
+            <div class="alert alert-danger" role="alert">
+                ชื่อผู้ใช้งาน รหัสผ่านไม่ถูกต้อง หรือบัญชีของท่านยังไม่ได้รับการอนุมัติจาก Admin
+            </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/tickets/dashboard/">
+
+            <div class="mb-3">
+                <label class="form-label">ชื่อผู้ใช้งาน (Username / รหัสพนักงาน)</label>
+                <input type="text" name="username" class="form-control" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">รหัสผ่าน (Password)</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+
+            <div class="d-grid mt-4">
+                <button type="submit" class="btn btn-navy py-2 fw-bold">เข้าสู่ระบบ</button>
+            </div>
+        </form>
+
+        <hr class="my-4">
+        <div class="text-center">
+            <small class="text-muted">ยังไม่มีบัญชีผู้ใช้งานใช่หรือไม่?</small><br>
+            <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-sm mt-2 px-4">📝 ลงทะเบียนพนักงานใหม่</a>
+        </div>
+    </div>
+</div>
+
+{% bootstrap_javascript %}
+</body>
+</html>

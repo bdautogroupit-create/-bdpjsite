@@ -1,0 +1,60 @@
+{% load django_bootstrap5 %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลงทะเบียนพนักงานใหม่ - Service Desk</title>
+    {% bootstrap_css %}
+    <style>
+        body { background-color: #f4f6f9; }
+        .navbar-custom { background-color: #162b4d; }
+        .register-card {
+            max-width: 480px;
+            margin: 50px auto;
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .btn-navy {
+            background-color: #162b4d;
+            color: #fff;
+        }
+        .btn-navy:hover {
+            background-color: #0f1e36;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark navbar-custom px-4">
+    <a class="navbar-brand fw-bold" href="/">📋 Service Desk</a>
+</nav>
+
+<div class="container">
+    <div class="card register-card p-4">
+        <h4 class="text-center fw-bold mb-3">ลงทะเบียนพนักงานใหม่</h4>
+        <p class="text-muted text-center small mb-4">
+            กรอกข้อมูลเพื่อสร้างบัญชีผู้ใช้งาน (ต้องรอ Admin อนุมัติก่อนเข้าสู่ระบบ)
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            {% bootstrap_form form %}
+            <div class="d-grid mt-4">
+                <button type="submit" class="btn btn-navy py-2 fw-bold">สมัครสมาชิก</button>
+            </div>
+        </form>
+
+        <hr class="my-4">
+        <div class="text-center">
+            <small class="text-muted">มีบัญชีผู้ใช้งานอยู่แล้ว?</small><br>
+            <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-sm mt-2 px-4">กลับไปหน้าเข้าสู่ระบบ</a>
+        </div>
+    </div>
+</div>
+
+{% bootstrap_javascript %}
+</body>
+</html>

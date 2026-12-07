@@ -1,16 +1,19 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
-from .models import Department, CustomUser
 
-@admin.register(Department)
-class DepartmentAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name')
-    search_fields = ('name',)
+User = get_user_model()
 
-@admin.register(CustomUser)
+if admin.site.is_registered(User):
+    admin.site.unregister(User)
+
+@admin.register(User)
 class CustomUserAdmin(UserAdmin):
-    list_display = ('username', 'first_name', 'last_name', 'employee_id', 'department', 'role', 'is_staff')
-    list_filter = ('role', 'department', 'is_staff')
-    fieldsets = UserAdmin.fieldsets + (
-        ('ข้อมูลพนักงานและสิทธิ์ Service Desk', {'fields': ('employee_id', 'department', 'phone', 'role')}),
-    )
+    list_display = ('username', 'first_name', 'last_name', 'email', 'is_active', 'is_staff')
+    list_filter = ('is_active', 'is_staff', 'is_superuser')
+    actions = ['approve_users']
+
+    @admin.action(description='✅ อนุมัติผู้ใช้งานที่เลือก (เปิดให้เข้าสู่ระบบ)')
+    def approve_users(self, request, queryset):
+        updated = queryset.update(is_active=True)
+        self.message_user(request, f'อนุมัติผู้ใช้งานเรียบร้อยแล้วจำนวน {updated} บัญชี')

@@ -1,20 +1,33 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
-from .models import CustomUser
 
-class EmployeeRegistrationForm(UserCreationForm):
-    first_name = forms.CharField(max_length=100, required=True, label="ชื่อจริง")
-    last_name = forms.CharField(max_length=100, required=True, label="นามสกุล")
-    email = forms.EmailField(required=False, label="อีเมล (ถ้ามี)")
+User = get_user_model()
 
-    class Meta:
-        model = CustomUser
-        fields = ['username', 'first_name', 'last_name', 'employee_id', 'department', 'phone', 'email']
+class EmployeeRegisterForm(UserCreationForm):
+    username = forms.CharField(
+        label='รหัสพนักงาน (ใช้สำหรับเข้าสู่ระบบ)',
+        max_length=50,
+        widget=forms.TextInput(attrs={'placeholder': 'เช่น EMP001'})
+    )
+    first_name = forms.CharField(
+        label='ชื่อ',
+        max_length=100,
+        required=True,
+        widget=forms.TextInput(attrs={'placeholder': 'ระบุชื่อจริง'})
+    )
+    last_name = forms.CharField(
+        label='นามสกุล',
+        max_length=100,
+        required=True,
+        widget=forms.TextInput(attrs={'placeholder': 'ระบุนามสกุล'})
+    )
+    email = forms.EmailField(
+        label='อีเมล (สำหรับรับแจ้งเตือนงานซ่อม)',
+        required=False,
+        widget=forms.EmailInput(attrs={'placeholder': 'name@company.com'})
+    )
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field_name, field in self.fields.items():
-            if isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] = 'form-select'
-            else:
-                field.widget.attrs['class'] = 'form-control'
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('username', 'first_name', 'last_name', 'email')
