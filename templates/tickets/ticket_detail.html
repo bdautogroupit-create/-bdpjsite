@@ -34,11 +34,17 @@
                     </div>
                     <div class="col-md-6">
                         <p class="mb-1 text-muted small">ผู้แจ้งซ่อม / วันที่แจ้ง</p>
-                        <p class="fw-bold">{{ ticket.requester.first_name|default:ticket.requester.username }} ({{ ticket.created_at|date:"d/m/Y H:i" }})</p>
+                        <p class="fw-bold">{{ ticket.requester.get_full_name|default:ticket.requester.username }} ({{ ticket.created_at|date:"d/m/Y H:i" }})</p>
                     </div>
                     <div class="col-md-6">
                         <p class="mb-1 text-muted small">ช่างผู้รับผิดชอบ</p>
-                        <p class="fw-bold text-primary">{{ ticket.assigned_to.first_name|default:ticket.assigned_to.username|default:"ยังไม่มีผู้รับงาน" }}</p>
+                        <p class="fw-bold text-primary">
+                        {% if ticket.assigned_to %}
+                        {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
+                        {% else %}
+                        ยังไม่มีผู้รับงาน
+                        {% endif %}
+                        </p>
                     </div>
                 </div>
 

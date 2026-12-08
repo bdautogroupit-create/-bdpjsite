@@ -1,0 +1,236 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ใบแจ้งซ่อม #{{ ticket.id }} - BD AUTO Service Desk</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+        body {
+            font-family: 'Sarabun', 'Prompt', sans-serif;
+            color: #222;
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f6f9;
+        }
+        .a4-container {
+            max-width: 210mm;
+            min-height: 270mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20mm 18mm;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        .no-print {
+            max-width: 210mm;
+            margin: 0 auto 15px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .btn-print {
+            background-color: #162b4d;
+            color: #fff;
+        }
+        .btn-back {
+            background-color: #6c757d;
+            color: #fff;
+        }
+        .header-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #162b4d;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+        .logo-wrapper {
+            background-color: #162b4d !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            padding: 8px 14px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+        }
+        table.info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+        }
+        table.info-table th, table.info-table td {
+            border: 1px solid #ccc;
+            padding: 8px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        table.info-table th {
+            background-color: #f0f4f8 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            width: 22%;
+            color: #162b4d;
+        }
+        .section-title {
+            background-color: #162b4d !important;
+            color: #fff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            padding: 6px 12px;
+            font-weight: bold;
+            margin-top: 14px;
+            margin-bottom: 0;
+            font-size: 14px;
+        }
+        .desc-box {
+            border: 1px solid #ccc;
+            border-top: none;
+            padding: 12px;
+            min-height: 90px;
+            margin-bottom: 16px;
+            white-space: pre-line;
+        }
+        .signature-grid {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            gap: 20px;
+        }
+        .sig-box {
+            flex: 1;
+            border: 1px solid #ccc;
+            padding: 14px 10px;
+            text-align: center;
+            border-radius: 4px;
+        }
+        .sig-line {
+            border-bottom: 1px dotted #555;
+            height: 36px;
+            margin: 10px 15px 6px 15px;
+        }
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+            }
+            .a4-container {
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+                width: 100%;
+                min-height: auto;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print">
+    <a href="javascript:history.back()" class="btn btn-back">← กลับหน้ารายละเอียด</a>
+    <button onclick="window.print()" class="btn btn-print">🖨️ สั่งพิมพ์ใบแจ้งซ่อม (A4)</button>
+</div>
+
+<div class="a4-container">
+    <!-- ส่วนหัวกระดาษ A4 พร้อมโลโก้ BD AUTO -->
+    <div class="header-box">
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="logo-wrapper">
+                <img src="{% static 'images/logo.png' %}" alt="BD AUTO" style="height: 36px; display: block;">
+            </div>
+            <div>
+                <h3 style="margin: 0; color: #162b4d; font-size: 20px; font-weight: bold;">ใบแจ้งซ่อม / Service Desk</h3>
+                <p style="margin: 2px 0 0 0; color: #555; font-size: 13px;">บริษัท บีดี ออโต้ กรุ๊ป จำกัด (ระบบแจ้งซ่อม IT & อาคารสถานที่)</p>
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <div style="font-size: 16px; font-weight: bold; color: #162b4d;">เลขที่ใบแจ้งซ่อม: #{{ ticket.id }}</div>
+            <div style="font-size: 13px; color: #555;">วันที่แจ้ง: {{ ticket.created_at|date:"d/m/Y H:i" }}</div>
+        </div>
+    </div>
+
+    <!-- ตารางข้อมูลผู้แจ้งและสถานที่ -->
+    <table class="info-table">
+        <tr>
+            <th>ประเภทงานซ่อม</th>
+            <td>{% if ticket.service_type == 'IT' %}งานซ่อมระบบ IT / คอมพิวเตอร์{% else %}งานซ่อมอาคาร / สถานที่{% endif %}</td>
+            <th>ความเร่งด่วน</th>
+            <td>{{ ticket.get_priority_display }}</td>
+        </tr>
+        <tr>
+            <th>ผู้แจ้งซ่อม</th>
+            <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>
+            <th>หมวดหมู่งาน</th>
+            <td>{{ ticket.category.name|default:"-" }}</td>
+        </tr>
+        <tr>
+            <th>สถานที่เกิดเหตุ</th>
+            <td>{{ ticket.location|default:"-" }}</td>
+            <th>ครุภัณฑ์ / อุปกรณ์</th>
+            <td>{{ ticket.asset|default:"-" }}</td>
+        </tr>
+        <tr>
+            <th>ผู้รับผิดชอบ (ช่าง)</th>
+            <td>
+                {% if ticket.assigned_to %}
+                    {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
+                {% else %}
+                    ยังไม่มีผู้รับงาน
+                {% endif %}
+            </td>
+            <th>สถานะปัจจุบัน</th>
+            <td><strong>{{ ticket.get_status_display }}</strong></td>
+        </tr>
+    </table>
+
+    <!-- หัวข้อและรายละเอียดอาการเสีย -->
+    <div class="section-title">หัวข้อปัญหา: {{ ticket.title }}</div>
+    <div class="desc-box">{{ ticket.description|default:"-" }}</div>
+
+    <!-- ส่วนบันทึกการซ่อมของช่าง -->
+    <div class="section-title">บันทึกการดำเนินการแก้ไข / รายการอะไหล่ (สำหรับเจ้าหน้าที่ช่าง)</div>
+    <div class="desc-box" style="min-height: 110px;"></div>
+
+    <!-- ส่วนลงนาม 3 ช่อง -->
+    <div class="signature-grid">
+        <div class="sig-box">
+            <div style="font-weight: bold; color: #162b4d;">ผู้แจ้งซ่อม</div>
+            <div class="sig-line"></div>
+            <div>({{ ticket.requester.get_full_name|default:ticket.requester.username }})</div>
+            <div style="font-size: 12px; color: #666; margin-top: 4px;">วันที่ ____/____/________</div>
+        </div>
+        <div class="sig-box">
+            <div style="font-weight: bold; color: #162b4d;">ผู้ดำเนินการซ่อม / ช่าง</div>
+            <div class="sig-line"></div>
+            <div>({% if ticket.assigned_to %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% else %}........................................{% endif %})</div>
+            <div style="font-size: 12px; color: #666; margin-top: 4px;">วันที่ ____/____/________</div>
+        </div>
+        <div class="sig-box">
+            <div style="font-weight: bold; color: #162b4d;">ผู้ตรวจรับงาน / หัวหน้างาน</div>
+            <div class="sig-line"></div>
+            <div>(........................................)</div>
+            <div style="font-size: 12px; color: #666; margin-top: 4px;">วันที่ ____/____/________</div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

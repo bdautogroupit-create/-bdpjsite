@@ -153,3 +153,10 @@ LOGIN_REDIRECT_URL = 'ticket_list'
 LOGOUT_REDIRECT_URL = 'login'
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.app.github.dev',
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+]
+

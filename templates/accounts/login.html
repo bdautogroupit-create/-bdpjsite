@@ -1,10 +1,11 @@
+{% load static %}
 {% load django_bootstrap5 %}
 <!DOCTYPE html>
 <html lang="th">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เข้าสู่ระบบแจ้งซ่อมออนไลน์ - Service Desk</title>
+    <title>เข้าสู่ระบบ - Service Desk</title>
     {% bootstrap_css %}
     <style>
         body { background-color: #f4f6f9; }
@@ -29,12 +30,20 @@
 <body>
 
 <nav class="navbar navbar-dark navbar-custom px-4">
-    <a class="navbar-brand fw-bold" href="/">📋 Service Desk</a>
+    <a class="navbar-brand fw-bold d-flex align-items-center" href="/">
+        <img src="{% static 'images/logo.png' %}" alt="Logo" height="32" class="me-2">
+        <span>Service Desk</span>
+    </a>
 </nav>
 
 <div class="container">
     <div class="card login-card p-4">
-        <h4 class="text-center fw-bold mb-4">เข้าสู่ระบบแจ้งซ่อมออนไลน์</h4>
+        <div class="text-center mb-3">
+            <div class="d-inline-block px-3 py-2 rounded mb-2" style="background-color: #162b4d;">
+                <img src="{% static 'images/logo.png' %}" alt="BD AUTO" height="36">
+            </div>
+            <h4 class="fw-bold mb-0">เข้าสู่ระบบแจ้งซ่อม</h4>
+        </div>
 
         {% if messages %}
             {% for message in messages %}
@@ -50,19 +59,10 @@
             </div>
         {% endif %}
 
-        <form method="post" action="{% url 'login' %}">
+        <form method="post">
             {% csrf_token %}
-            <input type="hidden" name="next" value="/tickets/dashboard/">
-
-            <div class="mb-3">
-                <label class="form-label">ชื่อผู้ใช้งาน (Username / รหัสพนักงาน)</label>
-                <input type="text" name="username" class="form-control" required autofocus>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">รหัสผ่าน (Password)</label>
-                <input type="password" name="password" class="form-control" required>
-            </div>
-
+            <input type="hidden" name="next" value="/">
+            {% bootstrap_form form %}
             <div class="d-grid mt-4">
                 <button type="submit" class="btn btn-navy py-2 fw-bold">เข้าสู่ระบบ</button>
             </div>
@@ -70,8 +70,8 @@
 
         <hr class="my-4">
         <div class="text-center">
-            <small class="text-muted">ยังไม่มีบัญชีผู้ใช้งานใช่หรือไม่?</small><br>
-            <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-sm mt-2 px-4">📝 ลงทะเบียนพนักงานใหม่</a>
+            <small class="text-muted">ยังไม่มีบัญชีผู้ใช้งาน?</small><br>
+            <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-sm mt-2 px-4">ลงทะเบียนพนักงานใหม่</a>
         </div>
     </div>
 </div>

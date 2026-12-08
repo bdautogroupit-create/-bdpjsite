@@ -21,7 +21,7 @@ class TicketForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if service_type:
             self.fields['category'].queryset = Category.objects.filter(service_type=service_type)
-            self.fields['asset'].queryset = Asset.objects.filter(category_type=service_type)
+            self.fields['asset'].queryset = Asset.objects.filter(asset_type=service_type)
 
 class TicketCommentForm(forms.ModelForm):
     class Meta:
