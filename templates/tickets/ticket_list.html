@@ -1,27 +1,28 @@
 {% extends 'base.html' %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h4 class="fw-bold mb-0">{{ page_title }}</h4>
-    <div class="d-flex gap-2 flex-wrap">
-        <a href="{% url 'export_tickets_csv' %}{% if current_type %}?service_type={{ current_type }}{% endif %}" class="btn btn-success fw-bold">📥 ส่งออก Excel (.csv)</a>
-        <a href="{% url 'ticket_create' 'IT' %}" class="btn btn-primary fw-bold">+ 💻 แจ้งซ่อม IT</a>
-        <a href="{% url 'ticket_create' 'BUILDING' %}" class="btn btn-warning fw-bold text-dark">+ 🏢 แจ้งซ่อมอาคาร</a>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">📋 รายการใบแจ้งซ่อมทั้งหมด</h4>
+    <div>
+        <a href="{% url 'create_ticket' 'IT' %}" class="btn btn-primary btn-sm">💻 แจ้งซ่อม IT</a>
+        <a href="{% url 'create_ticket' 'BUILDING' %}" class="btn btn-secondary btn-sm">🏢 แจ้งซ่อมอาคาร</a>
     </div>
 </div>
 
-<div class="card shadow-sm">
+<div class="card shadow-sm border-0">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
                     <th>เลขที่</th>
+                    <th>สาขา</th>
                     <th>ประเภท</th>
                     <th>หัวข้อปัญหา</th>
                     <th>สถานที่</th>
                     <th>ความเร่งด่วน</th>
                     <th>สถานะ</th>
-                    <th>ผู้แจ้ง</th>
                     <th>วันที่แจ้ง</th>
+                    <th class="text-center">จัดการ</th>
                 </tr>
             </thead>
             <tbody>
@@ -29,29 +30,58 @@
                 <tr>
                     <td class="fw-bold">#{{ ticket.id }}</td>
                     <td>
-                        {% if ticket.service_type == 'IT' %}
-                            <span class="badge bg-info text-dark">งาน IT</span>
+                        {% if ticket.branch %}
+                            <span class="badge bg-light text-dark border">{{ ticket.branch.code }}</span>
                         {% else %}
-                            <span class="badge bg-warning text-dark">งานอาคาร</span>
+                            <span class="text-muted">-</span>
                         {% endif %}
                     </td>
                     <td>
-                        <a href="{% url 'ticket_detail' ticket.id %}" class="fw-bold text-decoration-none">{{ ticket.title }}</a>
-                        <br><small class="text-muted">{{ ticket.category.name|default:"-" }}</small>
+                        {% if ticket.service_type == 'IT' %}
+                            <span class="badge bg-info text-dark">💻 IT</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">🏢 อาคาร</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'ticket_detail' ticket.id %}" class="text-decoration-none fw-bold">
+                            {{ ticket.title }}
+                        </a>
+                        {% if ticket.category %}
+                            <small class="text-muted d-block">{{ ticket.category.name }}</small>
+                        {% endif %}
                     </td>
                     <td>{{ ticket.location|default:"-" }}</td>
-                    <td>{{ ticket.get_priority_display }}</td>
                     <td>
-                        <span class="badge {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status == 'IN_PROGRESS' %}bg-primary{% elif ticket.status == 'RESOLVED' %}bg-success{% else %}bg-secondary{% endif %}">
-                            {{ ticket.get_status_display }}
-                        </span>
+                        {% if ticket.priority == 'URGENT' %}
+                            <span class="badge bg-danger">เร่งด่วนมาก</span>
+                        {% elif ticket.priority == 'HIGH' %}
+                            <span class="badge bg-warning text-dark">สูง</span>
+                        {% elif ticket.priority == 'MEDIUM' %}
+                            <span class="badge bg-primary">ปานกลาง</span>
+                        {% else %}
+                            <span class="badge bg-secondary">ต่ำ</span>
+                        {% endif %}
                     </td>
-                    <td>{{ ticket.requester.username }}</td>
-                    <td>{{ ticket.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if ticket.status == 'OPEN' %}
+                            <span class="badge bg-danger">รอดำเนินการ</span>
+                        {% elif ticket.status == 'IN_PROGRESS' %}
+                            <span class="badge bg-warning text-dark">กำลังดำเนินการ</span>
+                        {% elif ticket.status == 'RESOLVED' %}
+                            <span class="badge bg-success">ซ่อมเสร็จแล้ว</span>
+                        {% else %}
+                            <span class="badge bg-secondary">ปิดงาน</span>
+                        {% endif %}
+                    </td>
+                    <td><small>{{ ticket.created_at|date:"d/m/Y H:i" }}</small></td>
+                    <td class="text-center">
+                        <a href="{% url 'ticket_detail' ticket.id %}" class="btn btn-outline-primary btn-sm">ดูรายละเอียด</a>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="8" class="text-center py-4 text-muted">ยังไม่มีรายการแจ้งซ่อมในระบบ</td>
+                    <td colspan="9" class="text-center py-4 text-muted">ยังไม่มีรายการใบแจ้งซ่อมในระบบ</td>
                 </tr>
                 {% endfor %}
             </tbody>
