@@ -8,14 +8,14 @@ class Category(models.Model):
         ('BUILDING', 'งานซ่อมอาคาร / สถานที่'),
     ]
     name = models.CharField(max_length=100, verbose_name="ชื่อหมวดหมู่")
-    category_type = models.CharField(max_length=20, choices=CATEGORY_TYPE_CHOICES, default='IT', verbose_name="ประเภทงาน")
+    service_type = models.CharField(max_length=20, choices=CATEGORY_TYPE_CHOICES, default='IT', verbose_name="ประเภทงาน")
 
     class Meta:
         verbose_name = "หมวดหมู่งานซ่อม (IT / อาคาร)"
         verbose_name_plural = "หมวดหมู่งานซ่อม (IT / อาคาร)"
 
     def __str__(self):
-        return f"[{self.get_category_type_display()}] {self.name}"
+        return f"[{self.get_service_type_display()}] {self.name}"
 
 
 class Ticket(models.Model):

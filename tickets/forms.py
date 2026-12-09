@@ -22,7 +22,7 @@ class TicketForm(forms.ModelForm):
 
         if service_type:
             if 'category' in self.fields:
-                self.fields['category'].queryset = Category.objects.filter(category_type=service_type)
+                self.fields['category'].queryset = Category.objects.filter(service_type=service_type)
             if 'asset' in self.fields:
                 self.fields['asset'].queryset = Asset.objects.filter(asset_type=service_type)
 
