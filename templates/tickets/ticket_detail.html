@@ -3,11 +3,11 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary btn-sm me-2">← กลับหน้ารายการ</a>
+        <a href="/tickets/" class="btn btn-outline-secondary btn-sm me-2">← กลับหน้ารายการ</a>
         <span class="h4 fw-bold align-middle mb-0">ใบแจ้งซ่อม #{{ ticket.id }}: {{ ticket.title }}</span>
     </div>
     <div>
-        <a href="{% url 'print_ticket' ticket.id %}" target="_blank" class="btn btn-dark btn-sm">🖨️ พิมพ์ใบแจ้งซ่อม (A4)</a>
+        <a href="/ticket/{{ ticket.id }}/print/" target="_blank" class="btn btn-dark btn-sm">🖨️ พิมพ์ใบแจ้งซ่อม (A4)</a>
     </div>
 </div>
 
