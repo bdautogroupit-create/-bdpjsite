@@ -13,14 +13,8 @@
             margin: 0;
             padding: 20px;
         }
-        .print-container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        .no-print {
-            text-align: right;
-            margin-bottom: 15px;
-        }
+        .print-container { max-width: 800px; margin: 0 auto; }
+        .no-print { text-align: right; margin-bottom: 15px; }
         .btn-print {
             background-color: #162b4d;
             color: #fff;
@@ -31,40 +25,17 @@
             font-size: 14px;
             font-weight: bold;
         }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 18px;
-        }
-        th, td {
-            border: 1px solid #333;
-            padding: 8px 12px;
-            text-align: left;
-            font-size: 14px;
-        }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+        th, td { border: 1px solid #333; padding: 8px 12px; text-align: left; font-size: 14px; }
         th {
             background-color: #f0f3f8 !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
             width: 24%;
         }
-        .box-area {
-            border: 1px solid #333;
-            padding: 12px;
-            min-height: 90px;
-            margin-bottom: 18px;
-            font-size: 14px;
-        }
-        .sign-table td {
-            width: 33.33%;
-            text-align: center;
-            padding-top: 45px;
-            padding-bottom: 12px;
-        }
-        @media print {
-            .no-print { display: none; }
-            body { padding: 0; }
-        }
+        .box-area { border: 1px solid #333; padding: 12px; min-height: 90px; margin-bottom: 18px; font-size: 14px; }
+        .sign-table td { width: 33.33%; text-align: center; padding-top: 45px; padding-bottom: 12px; }
+        @media print { .no-print { display: none; } body { padding: 0; } }
     </style>
 </head>
 <body>
@@ -72,7 +43,6 @@
     <div class="no-print">
         <button class="btn-print" onclick="window.print()">🖨️ สั่งพิมพ์ใบแจ้งซ่อม (A4)</button>
     </div>
-
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #162b4d; padding-bottom: 12px; margin-bottom: 16px;">
         <div style="display: flex; align-items: center; gap: 14px;">
             <div style="background-color: #162b4d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 8px 14px; border-radius: 6px; display: inline-flex; align-items: center;">
@@ -88,7 +58,6 @@
             <div style="font-size: 13px; color: #555;">วันที่แจ้ง: {{ ticket.created_at|date:"d/m/Y H:i" }}</div>
         </div>
     </div>
-
     <table>
         <tr>
             <th>สาขา</th>
@@ -119,13 +88,10 @@
             <td colspan="3"><strong>{{ ticket.title }}</strong></td>
         </tr>
     </table>
-
     <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">รายละเอียดอาการเสีย:</div>
     <div class="box-area">{{ ticket.description|linebreaksbr }}</div>
-
     <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">บันทึกการซ่อม / การแก้ไขของเจ้าหน้าที่ (สำหรับช่าง):</div>
     <div class="box-area"></div>
-
     <table class="sign-table">
         <tr>
             <td>

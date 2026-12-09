@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เข้าสู่ระบบ - Service Desk</title>
+    <title>เข้าสู่ระบบ - BD AUTO Service Desk</title>
     {% bootstrap_css %}
     <style>
         body { background-color: #f4f6f9; }
@@ -17,25 +17,17 @@
             border-radius: 10px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         }
-        .btn-navy {
-            background-color: #162b4d;
-            color: #fff;
-        }
-        .btn-navy:hover {
-            background-color: #0f1e36;
-            color: #fff;
-        }
+        .btn-navy { background-color: #162b4d; color: #fff; }
+        .btn-navy:hover { background-color: #0f1e36; color: #fff; }
     </style>
 </head>
 <body>
-
 <nav class="navbar navbar-dark navbar-custom px-4">
     <a class="navbar-brand fw-bold d-flex align-items-center" href="/">
         <img src="{% static 'images/logo.png' %}" alt="Logo" height="32" class="me-2">
         <span>Service Desk</span>
     </a>
 </nav>
-
 <div class="container">
     <div class="card login-card p-4">
         <div class="text-center mb-3">
@@ -44,21 +36,16 @@
             </div>
             <h4 class="fw-bold mb-0">เข้าสู่ระบบแจ้งซ่อม</h4>
         </div>
-
         {% if messages %}
             {% for message in messages %}
-                <div class="alert alert-success" role="alert">
-                    {{ message }}
-                </div>
+                <div class="alert alert-success" role="alert">{{ message }}</div>
             {% endfor %}
         {% endif %}
-
         {% if form.errors %}
             <div class="alert alert-danger" role="alert">
                 ชื่อผู้ใช้งาน รหัสผ่านไม่ถูกต้อง หรือบัญชีของท่านยังไม่ได้รับการอนุมัติจาก Admin
             </div>
         {% endif %}
-
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="next" value="/">
@@ -67,7 +54,6 @@
                 <button type="submit" class="btn btn-navy py-2 fw-bold">เข้าสู่ระบบ</button>
             </div>
         </form>
-
         <hr class="my-4">
         <div class="text-center">
             <small class="text-muted">ยังไม่มีบัญชีผู้ใช้งาน?</small><br>
@@ -75,7 +61,6 @@
         </div>
     </div>
 </div>
-
 {% bootstrap_javascript %}
 </body>
 </html>
