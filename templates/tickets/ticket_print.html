@@ -3,13 +3,12 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>ใบแจ้งซ่อม #{{ ticket.id }} - BD AUTO Service Desk</title>
+    <title>ใบแจ้งซ่อม #{{ ticket.id }} - BD AUTO</title>
     <style>
         @page { size: A4; margin: 15mm; }
         body {
-            font-family: 'Sarabun', 'Prompt', sans-serif;
+            font-family: 'Sarabun', 'Tahoma', sans-serif;
             color: #222;
-            font-size: 14px;
             line-height: 1.5;
             margin: 0;
             padding: 20px;
@@ -18,98 +17,69 @@
             max-width: 800px;
             margin: 0 auto;
         }
-        .header-box {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #162b4d;
-            padding-bottom: 12px;
-            margin-bottom: 18px;
+        .no-print {
+            text-align: right;
+            margin-bottom: 15px;
         }
-        .logo-badge {
-            background-color: #162b4d !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-            padding: 8px 14px;
-            border-radius: 6px;
-            display: inline-flex;
-            align-items: center;
+        .btn-print {
+            background-color: #162b4d;
+            color: #fff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
         }
-        table.info-table {
+        table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 16px;
+            margin-bottom: 18px;
         }
-        table.info-table th, table.info-table td {
-            border: 1px solid #bbb;
-            padding: 8px 10px;
+        th, td {
+            border: 1px solid #333;
+            padding: 8px 12px;
             text-align: left;
-            vertical-align: top;
-        }
-        table.info-table th {
-            background-color: #f0f3f7 !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-            width: 22%;
-            font-weight: bold;
-            color: #162b4d;
-        }
-        .section-title {
-            background-color: #162b4d !important;
-            color: #fff !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-            padding: 6px 12px;
-            font-weight: bold;
-            margin-top: 14px;
-            margin-bottom: 0;
             font-size: 14px;
         }
+        th {
+            background-color: #f0f3f8 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            width: 24%;
+        }
         .box-area {
-            border: 1px solid #bbb;
-            border-top: none;
+            border: 1px solid #333;
             padding: 12px;
-            min-height: 75px;
-            margin-bottom: 16px;
+            min-height: 90px;
+            margin-bottom: 18px;
+            font-size: 14px;
         }
-        .sign-grid {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 35px;
-            gap: 15px;
-        }
-        .sign-box {
-            width: 32%;
+        .sign-table td {
+            width: 33.33%;
             text-align: center;
-            border: 1px solid #ccc;
-            padding: 15px 10px;
-            border-radius: 4px;
-        }
-        .sign-line {
-            border-bottom: 1px dotted #555;
-            height: 36px;
-            margin-bottom: 8px;
+            padding-top: 45px;
+            padding-bottom: 12px;
         }
         @media print {
-            .no-print { display: none !important; }
+            .no-print { display: none; }
             body { padding: 0; }
         }
     </style>
 </head>
 <body>
 <div class="print-container">
-    <div class="no-print" style="text-align: right; margin-bottom: 15px;">
-        <button onclick="window.print()" style="background:#162b4d; color:#fff; border:none; padding:8px 18px; border-radius:5px; cursor:pointer; font-weight:bold;">🖨️ พิมพ์ใบแจ้งซ่อม (A4)</button>
-        <button onclick="window.close()" style="background:#6c757d; color:#fff; border:none; padding:8px 14px; border-radius:5px; cursor:pointer; margin-left:6px;">ปิดหน้าต่าง</button>
+    <div class="no-print">
+        <button class="btn-print" onclick="window.print()">🖨️ สั่งพิมพ์ใบแจ้งซ่อม (A4)</button>
     </div>
 
-    <div class="header-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #162b4d; padding-bottom: 12px; margin-bottom: 16px;">
         <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="logo-badge">
+            <div style="background-color: #162b4d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 8px 14px; border-radius: 6px; display: inline-flex; align-items: center;">
                 <img src="{% static 'images/logo.png' %}" alt="BD AUTO" style="height: 36px; display: block;">
             </div>
             <div>
-                <h3 style="margin: 0; color: #162b4d; font-size: 20px;">ใบแจ้งซ่อม / Service Desk</h3>
+                <h2 style="margin: 0; color: #162b4d; font-size: 20px;">ใบแจ้งซ่อม / Service Desk</h2>
                 <p style="margin: 2px 0 0 0; color: #555; font-size: 13px;">บริษัท บีดี ออโต้ กรุ๊ป จำกัด (ระบบแจ้งซ่อม IT & อาคารสถานที่)</p>
             </div>
         </div>
@@ -119,16 +89,16 @@
         </div>
     </div>
 
-    <table class="info-table">
+    <table>
         <tr>
+            <th>สาขา</th>
+            <td><strong>{{ ticket.branch|default:"-" }}</strong></td>
             <th>ประเภทงานซ่อม</th>
             <td>{% if ticket.service_type == 'IT' %}งานซ่อม IT{% else %}งานซ่อมอาคาร / สถานที่{% endif %}</td>
-            <th>หมวดหมู่</th>
-            <td>{{ ticket.category.name|default:"-" }}</td>
         </tr>
         <tr>
-            <th>ผู้แจ้งซ่อม</th>
-            <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>
+            <th>หมวดหมู่</th>
+            <td>{{ ticket.category.name|default:"-" }}</td>
             <th>ความเร่งด่วน</th>
             <td>{{ ticket.get_priority_display }}</td>
         </tr>
@@ -139,43 +109,45 @@
             <td>{{ ticket.asset|default:"-" }}</td>
         </tr>
         <tr>
+            <th>ผู้แจ้งซ่อม</th>
+            <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>
             <th>ช่างผู้รับผิดชอบ</th>
             <td>{% if ticket.assigned_to %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% else %}ยังไม่มีผู้รับงาน{% endif %}</td>
-            <th>สถานะปัจจุบัน</th>
-            <td><strong>{{ ticket.get_status_display }}</strong></td>
+        </tr>
+        <tr>
+            <th>หัวข้อปัญหา</th>
+            <td colspan="3"><strong>{{ ticket.title }}</strong></td>
         </tr>
     </table>
 
-    <div class="section-title">รายละเอียดอาการเสีย / ปัญหาที่แจ้ง: {{ ticket.title }}</div>
-    <div class="box-area">
-        {{ ticket.description|linebreaksbr }}
-    </div>
+    <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">รายละเอียดอาการเสีย:</div>
+    <div class="box-area">{{ ticket.description|linebreaksbr }}</div>
 
-    <div class="section-title">บันทึกการซ่อม / การแก้ไขของเจ้าหน้าที่ (สำหรับช่าง)</div>
-    <div class="box-area" style="min-height: 95px;">
-        {% if ticket.resolution_note %}{{ ticket.resolution_note|linebreaksbr }}{% endif %}
-    </div>
+    <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">บันทึกการซ่อม / การแก้ไขของเจ้าหน้าที่ (สำหรับช่าง):</div>
+    <div class="box-area"></div>
 
-    <div class="sign-grid">
-        <div class="sign-box">
-            <div class="sign-line"></div>
-            <div>({{ ticket.requester.get_full_name|default:ticket.requester.username }})</div>
-            <div style="font-weight:bold; margin-top:4px;">ผู้แจ้งซ่อม</div>
-            <div style="font-size:12px; color:#666;">วันที่: ____/____/______</div>
-        </div>
-        <div class="sign-box">
-            <div class="sign-line"></div>
-            <div>({% if ticket.assigned_to %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% else %}........................................{% endif %})</div>
-            <div style="font-weight:bold; margin-top:4px;">ช่างผู้ดำเนินการซ่อม</div>
-            <div style="font-size:12px; color:#666;">วันที่: ____/____/______</div>
-        </div>
-        <div class="sign-box">
-            <div class="sign-line"></div>
-            <div>(........................................)</div>
-            <div style="font-weight:bold; margin-top:4px;">ผู้ตรวจรับงาน / ผู้อนุมัติ</div>
-            <div style="font-size:12px; color:#666;">วันที่: ____/____/______</div>
-        </div>
-    </div>
+    <table class="sign-table">
+        <tr>
+            <td>
+                ลงชื่อ......................................................<br>
+                ( {{ ticket.requester.get_full_name|default:ticket.requester.username }} )<br>
+                <strong>ผู้แจ้งซ่อม / ผู้ตรวจรับงาน</strong><br>
+                วันที่ ......../......../............
+            </td>
+            <td>
+                ลงชื่อ......................................................<br>
+                ( {% if ticket.assigned_to %}{{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}{% else %}........................................{% endif %} )<br>
+                <strong>ช่างผู้ดำเนินการซ่อม</strong><br>
+                วันที่ ......../......../............
+            </td>
+            <td>
+                ลงชื่อ......................................................<br>
+                ( ........................................ )<br>
+                <strong>หัวหน้างาน / ผู้อนุมัติ</strong><br>
+                วันที่ ......../......../............
+            </td>
+        </tr>
+    </table>
 </div>
 </body>
 </html>

@@ -1,36 +1,27 @@
 from django import forms
-from .models import Ticket, Category, TicketComment
-from assets.models import Asset
+from .models import Ticket, Category
+from assets.models import Branch, Location, Asset
 
 class TicketForm(forms.ModelForm):
     class Meta:
         model = Ticket
-        fields = ['category', 'title', 'description', 'location', 'asset', 'priority', 'image']
+        fields = ['branch', 'category', 'title', 'description', 'location', 'asset', 'priority', 'image']
         widgets = {
-            'category': forms.Select(attrs={'class': 'form-select'}),
-            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ระบุอาการเสียสั้นๆ เช่น เปิดคอมไม่ติด, แอร์ไม่เย็น'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'อธิบายรายละเอียดเพิ่มเติม...'}),
-            'location': forms.Select(attrs={'class': 'form-select'}),
-            'asset': forms.Select(attrs={'class': 'form-select'}),
-            'priority': forms.Select(attrs={'class': 'form-select'}),
-            'image': forms.FileInput(attrs={'class': 'form-control'}),
+            'title': forms.TextInput(attrs={'placeholder': 'ระบุอาการเสียสั้นๆ เช่น เปิดคอมไม่ติด, แอร์ไม่เย็น'}),
+            'description': forms.Textarea(attrs={'rows': 4, 'placeholder': 'อธิบายรายละเอียดเพิ่มเติม...'}),
         }
 
     def __init__(self, *args, **kwargs):
         service_type = kwargs.pop('service_type', None)
         super().__init__(*args, **kwargs)
-        if service_type:
-            self.fields['category'].queryset = Category.objects.filter(service_type=service_type)
-            self.fields['asset'].queryset = Asset.objects.filter(asset_type=service_type)
+        
+        if 'branch' in self.fields:
+            self.fields['branch'].queryset = Branch.objects.filter(is_active=True)
+            self.fields['branch'].empty_label = "-- เลือกสาขา --"
+            self.fields['branch'].required = True
 
-class TicketCommentForm(forms.ModelForm):
-    class Meta:
-        model = TicketComment
-        fields = ['message']
-        widgets = {
-            'message': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 2,
-                'placeholder': 'พิมพ์ข้อความสอบถามเพิ่มเติม อัปเดตความคืบหน้า หรือแจ้งการเบิกอะไหล่...'
-            }),
-        }
+        if service_type:
+            if 'category' in self.fields:
+                self.fields['category'].queryset = Category.objects.filter(category_type=service_type)
+            if 'asset' in self.fields:
+                self.fields['asset'].queryset = Asset.objects.filter(asset_type=service_type)

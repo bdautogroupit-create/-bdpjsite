@@ -1,6 +1,5 @@
 from django.db import models
 
-
 class Branch(models.Model):
     code = models.CharField(max_length=20, unique=True, verbose_name="รหัสสาขา")
     name = models.CharField(max_length=150, verbose_name="ชื่อสาขา")
@@ -17,14 +16,6 @@ class Branch(models.Model):
 
 
 class Location(models.Model):
-    branch = models.ForeignKey(
-        Branch,
-        on_delete=models.CASCADE,
-        related_name='locations',
-        verbose_name="สาขา",
-        null=True,
-        blank=True,
-    )
     building = models.CharField(max_length=100, verbose_name="อาคาร")
     floor = models.CharField(max_length=50, verbose_name="ชั้น")
     room = models.CharField(max_length=100, verbose_name="ห้อง / โซน")
@@ -34,48 +25,27 @@ class Location(models.Model):
         verbose_name_plural = "ข้อมูลสถานที่และอาคาร"
 
     def __str__(self):
-        branch_prefix = f"[{self.branch.code}] " if self.branch else ""
-        return f"{branch_prefix}{self.building} - ชั้น {self.floor} ({self.room})"
+        return f"{self.building} - ชั้น {self.floor} ({self.room})"
 
 
 class Asset(models.Model):
     ASSET_TYPE_CHOICES = [
         ('IT', 'อุปกรณ์ IT / คอมพิวเตอร์'),
-        ('BUILDING', 'อุปกรณ์อาคาร / สาธารณูปโภค'),
+        ('BUILDING', 'อุปกรณ์อาคาร / เครื่องใช้สำนักงาน'),
     ]
     STATUS_CHOICES = [
         ('ACTIVE', 'ใช้งานปกติ'),
-        ('REPAIR', 'อยู่ระหว่างส่งซ่อม'),
-        ('RETIRED', 'จำหน่ายออก / ชำรุดถาวร'),
+        ('REPAIR', 'กำลังส่งซ่อม'),
+        ('RETIRED', 'จำหน่ายออก / เลิกใช้งาน'),
     ]
 
     asset_code = models.CharField(max_length=50, unique=True, verbose_name="รหัสครุภัณฑ์")
-    name = models.CharField(max_length=200, verbose_name="ชื่ออุปกรณ์ / ครุภัณฑ์")
-    asset_type = models.CharField(
-        max_length=20,
-        choices=ASSET_TYPE_CHOICES,
-        default='IT',
-        verbose_name="ประเภทครุภัณฑ์",
-    )
-    brand_model = models.CharField(max_length=150, blank=True, null=True, verbose_name="ยี่ห้อ / รุ่น")
-    serial_number = models.CharField(max_length=100, blank=True, null=True, verbose_name="Serial Number (S/N)")
-    location = models.ForeignKey(
-        Location,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='assets',
-        verbose_name="สถานที่ติดตั้ง",
-    )
-    status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default='ACTIVE',
-        verbose_name="สถานะการใช้งาน",
-    )
-    note = models.TextField(blank=True, null=True, verbose_name="หมายเหตุเพิ่มเติม")
+    name = models.CharField(max_length=200, verbose_name="ชื่อครุภัณฑ์ / รุ่น")
+    asset_type = models.CharField(max_length=20, choices=ASSET_TYPE_CHOICES, default='IT', verbose_name="ประเภท")
+    serial_number = models.CharField(max_length=100, blank=True, null=True, verbose_name="Serial Number")
+    location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สถานที่ติดตั้ง")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE', verbose_name="สถานะ")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="วันที่บันทึก")
-    updated_at = models.DateTimeField(auto_now=True, verbose_name="อัปเดตล่าสุด")
 
     class Meta:
         verbose_name = "ทะเบียนครุภัณฑ์และอุปกรณ์"
@@ -83,4 +53,4 @@ class Asset(models.Model):
         ordering = ['asset_code']
 
     def __str__(self):
-        return f"[{self.asset_code}] {self.name}"
+        return f"{self.asset_code} - {self.name}"
