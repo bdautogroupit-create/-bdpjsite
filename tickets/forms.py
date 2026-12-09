@@ -26,11 +26,21 @@ class TicketForm(forms.ModelForm):
             if 'asset' in self.fields:
                 self.fields['asset'].queryset = Asset.objects.filter(asset_type=service_type)
 
+        for field_name, field in self.fields.items():
+            if isinstance(field.widget, forms.Select):
+                field.widget.attrs['class'] = 'form-select'
+            else:
+                field.widget.attrs['class'] = 'form-control'
+
 
 class TicketCommentForm(forms.ModelForm):
     class Meta:
         model = TicketComment
         fields = ['message']
         widgets = {
-            'message': forms.Textarea(attrs={'rows': 3, 'placeholder': 'พิมพ์ข้อความหรือบันทึกการดำเนินการซ่อม...'}),
+            'message': forms.Textarea(attrs={
+                'rows': 3,
+                'class': 'form-control',
+                'placeholder': 'พิมพ์ข้อความหรือบันทึกการดำเนินการซ่อม...'
+            }),
         }
