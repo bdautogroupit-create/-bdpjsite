@@ -1,5 +1,5 @@
 from django import forms
-from .models import Ticket, Category
+from .models import Ticket, Category, TicketComment
 from assets.models import Branch, Location, Asset
 
 class TicketForm(forms.ModelForm):
@@ -25,3 +25,12 @@ class TicketForm(forms.ModelForm):
                 self.fields['category'].queryset = Category.objects.filter(category_type=service_type)
             if 'asset' in self.fields:
                 self.fields['asset'].queryset = Asset.objects.filter(asset_type=service_type)
+
+
+class TicketCommentForm(forms.ModelForm):
+    class Meta:
+        model = TicketComment
+        fields = ['message']
+        widgets = {
+            'message': forms.Textarea(attrs={'rows': 3, 'placeholder': 'พิมพ์ข้อความหรือบันทึกการดำเนินการซ่อม...'}),
+        }
