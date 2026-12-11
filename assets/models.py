@@ -31,19 +31,17 @@ class Location(models.Model):
 class Asset(models.Model):
     ASSET_TYPE_CHOICES = [
         ('IT', 'อุปกรณ์ IT / คอมพิวเตอร์'),
-        ('BUILDING', 'อุปกรณ์อาคาร / เครื่องใช้สำนักงาน'),
+        ('BUILDING', 'อุปกรณ์อาคาร / สาธารณูปโภค'),
     ]
     STATUS_CHOICES = [
         ('ACTIVE', 'ใช้งานปกติ'),
-        ('REPAIR', 'กำลังส่งซ่อม'),
-        ('RETIRED', 'จำหน่ายออก / เลิกใช้งาน'),
+        ('REPAIR', 'อยู่ระหว่างซ่อม'),
+        ('BROKEN', 'ชำรุด / ปลดระวาง'),
     ]
-
     asset_code = models.CharField(max_length=50, unique=True, verbose_name="รหัสครุภัณฑ์")
     name = models.CharField(max_length=200, verbose_name="ชื่อครุภัณฑ์ / รุ่น")
     asset_type = models.CharField(max_length=20, choices=ASSET_TYPE_CHOICES, default='IT', verbose_name="ประเภท")
     serial_number = models.CharField(max_length=100, blank=True, null=True, verbose_name="Serial Number")
-    location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สถานที่ติดตั้ง")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE', verbose_name="สถานะ")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="วันที่บันทึก")
 
@@ -54,3 +52,4 @@ class Asset(models.Model):
 
     def __str__(self):
         return f"{self.asset_code} - {self.name}"
+

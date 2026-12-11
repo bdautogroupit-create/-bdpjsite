@@ -15,6 +15,7 @@ class LocationAdmin(admin.ModelAdmin):
 
 @admin.register(Asset)
 class AssetAdmin(admin.ModelAdmin):
-    list_display = ('asset_code', 'name', 'asset_type', 'location', 'status')
-    list_filter = ('asset_type', 'status', 'location')
+    list_display = ('asset_code', 'name', 'asset_type', 'serial_number', 'status')
+    list_filter = ('asset_type', 'status')
     search_fields = ('asset_code', 'name', 'serial_number')
+
