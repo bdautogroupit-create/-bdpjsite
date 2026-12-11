@@ -1,11 +1,42 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <h4 class="fw-bold mb-0">📋 รายการใบแจ้งซ่อมทั้งหมด</h4>
     <div>
         <a href="/create/IT/" class="btn btn-primary btn-sm fw-bold">💻 แจ้งซ่อม IT</a>
         <a href="/create/BUILDING/" class="btn btn-warning text-dark btn-sm fw-bold">🏢 แจ้งซ่อมอาคาร</a>
+    </div>
+</div>
+
+<!-- แถบตัวกรองสาขาและสถานะ -->
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">🏢 สาขา: ทั้งหมด</option>
+                    {% for b in branches %}
+                        <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>
+                            {{ b.code }} - {{ b.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">📌 สถานะ: ทั้งหมด</option>
+                    <option value="PENDING" {% if selected_status == 'PENDING' %}selected{% endif %}>รอดำเนินการ</option>
+                    <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>กำลังดำเนินการ</option>
+                    <option value="COMPLETED" {% if selected_status == 'COMPLETED' %}selected{% endif %}>ซ่อมเสร็จสิ้น</option>
+                </select>
+            </div>
+            {% if selected_branch or selected_status %}
+            <div class="col-md-2">
+                <a href="/tickets/" class="btn btn-outline-secondary btn-sm">ล้างตัวกรอง</a>
+            </div>
+            {% endif %}
+        </form>
     </div>
 </div>
 
@@ -22,7 +53,7 @@
                     <th>ความเร่งด่วน</th>
                     <th>สถานะ</th>
                     <th>วันที่แจ้ง</th>
-                    <th class="text-center">จัดการ</th>
+                    <th class="text-end">จัดการ</th>
                 </tr>
             </thead>
             <tbody>
@@ -33,12 +64,12 @@
                         {% if ticket.branch %}
                             <span class="badge bg-light text-dark border">{{ ticket.branch.code }}</span>
                         {% else %}
-                            <span class="text-muted">-</span>
+                            -
                         {% endif %}
                     </td>
                     <td>
                         {% if ticket.service_type == 'IT' %}
-                            <span class="badge bg-info text-dark">💻 IT</span>
+                            <span class="badge bg-primary">💻 IT</span>
                         {% else %}
                             <span class="badge bg-warning text-dark">🏢 อาคาร</span>
                         {% endif %}
@@ -47,41 +78,35 @@
                         <a href="/ticket/{{ ticket.id }}/" class="text-decoration-none fw-bold">
                             {{ ticket.title }}
                         </a>
-                        {% if ticket.category %}
-                            <small class="text-muted d-block">{{ ticket.category.name }}</small>
-                        {% endif %}
+                        <div class="small text-muted">{{ ticket.category.name }}</div>
                     </td>
                     <td>{{ ticket.location|default:"-" }}</td>
                     <td>
-                        {% if ticket.priority == 'URGENT' %}
-                            <span class="badge bg-danger">เร่งด่วนมาก</span>
-                        {% elif ticket.priority == 'HIGH' %}
-                            <span class="badge bg-warning text-dark">สูง</span>
+                        {% if ticket.priority == 'HIGH' %}
+                            <span class="badge bg-danger">ด่วนมาก</span>
                         {% elif ticket.priority == 'MEDIUM' %}
-                            <span class="badge bg-primary">ปานกลาง</span>
+                            <span class="badge bg-info text-dark">ปานกลาง</span>
                         {% else %}
-                            <span class="badge bg-secondary">ต่ำ</span>
+                            <span class="badge bg-secondary">ปกติ</span>
                         {% endif %}
                     </td>
                     <td>
-                        {% if ticket.status == 'OPEN' %}
+                        {% if ticket.status == 'PENDING' %}
                             <span class="badge bg-danger">รอดำเนินการ</span>
                         {% elif ticket.status == 'IN_PROGRESS' %}
                             <span class="badge bg-warning text-dark">กำลังดำเนินการ</span>
-                        {% elif ticket.status == 'RESOLVED' %}
-                            <span class="badge bg-success">ซ่อมเสร็จแล้ว</span>
                         {% else %}
-                            <span class="badge bg-secondary">ปิดงาน</span>
+                            <span class="badge bg-success">ซ่อมเสร็จสิ้น</span>
                         {% endif %}
                     </td>
-                    <td><small>{{ ticket.created_at|date:"d/m/Y H:i" }}</small></td>
-                    <td class="text-center">
+                    <td class="small">{{ ticket.created_at|date:"d/m/Y H:i" }}</td>
+                    <td class="text-end">
                         <a href="/ticket/{{ ticket.id }}/" class="btn btn-outline-primary btn-sm">ดูรายละเอียด</a>
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="9" class="text-center py-4 text-muted">ยังไม่มีรายการใบแจ้งซ่อมในระบบ</td>
+                    <td colspan="9" class="text-center py-4 text-muted">ไม่พบรายการใบแจ้งซ่อมตามเงื่อนไขที่เลือก</td>
                 </tr>
                 {% endfor %}
             </tbody>

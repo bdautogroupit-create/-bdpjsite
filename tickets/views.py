@@ -5,9 +5,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import Ticket
 from .forms import TicketForm, TicketCommentForm
+from assets.models import Branch
 
 def _get_filtered_tickets(user):
-    tickets = Ticket.objects.all().order_by('-created_at')
+    tickets = Ticket.objects.select_related('branch', 'category', 'location', 'asset', 'requester', 'assigned_to').all().order_by('-created_at')
     if user.role == 'IT_TECH':
         tickets = tickets.filter(service_type='IT')
     elif user.role == 'MAINT_TECH':
@@ -19,6 +20,12 @@ def _get_filtered_tickets(user):
 @login_required
 def dashboard(request):
     tickets = _get_filtered_tickets(request.user)
+    branches = Branch.objects.filter(is_active=True)
+    selected_branch = request.GET.get('branch', '')
+
+    if selected_branch:
+        tickets = tickets.filter(branch_id=selected_branch)
+
     it_tickets = tickets.filter(service_type='IT')
     bd_tickets = tickets.filter(service_type='BUILDING')
 
@@ -37,12 +44,18 @@ def dashboard(request):
         'bd_done': bd_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count(),
         'recent_tickets': tickets[:5],
         'current_month': timezone.localdate().strftime('%Y-%m'),
+        'branches': branches,
+        'selected_branch': selected_branch,
     }
     return render(request, 'tickets/dashboard.html', context)
 
 @login_required
 def ticket_list(request, service_type=None):
     tickets = _get_filtered_tickets(request.user)
+    branches = Branch.objects.filter(is_active=True)
+    selected_branch = request.GET.get('branch', '')
+    selected_status = request.GET.get('status', '')
+
     page_title = "รายการใบแจ้งซ่อมทั้งหมด"
     if service_type == 'IT':
         tickets = tickets.filter(service_type='IT')
@@ -51,10 +64,18 @@ def ticket_list(request, service_type=None):
         tickets = tickets.filter(service_type='BUILDING')
         page_title = "🏢 รายการแจ้งซ่อมอาคารและสถานที่"
 
+    if selected_branch:
+        tickets = tickets.filter(branch_id=selected_branch)
+    if selected_status:
+        tickets = tickets.filter(status=selected_status)
+
     return render(request, 'tickets/ticket_list.html', {
         'tickets': tickets,
         'current_type': service_type,
-        'page_title': page_title
+        'page_title': page_title,
+        'branches': branches,
+        'selected_branch': selected_branch,
+        'selected_status': selected_status,
     })
 
 @login_required
@@ -128,8 +149,15 @@ def export_tickets_csv(request):
     tickets = _get_filtered_tickets(request.user)
     service_type = request.GET.get('service_type')
     month_str = request.GET.get('month')
+    branch_id = request.GET.get('branch')
 
     filename_parts = ["service_desk_report"]
+    if branch_id:
+        tickets = tickets.filter(branch_id=branch_id)
+        branch_obj = Branch.objects.filter(id=branch_id).first()
+        if branch_obj:
+            filename_parts.append(branch_obj.code.lower())
+
     if service_type in ['IT', 'BUILDING']:
         tickets = tickets.filter(service_type=service_type)
         filename_parts.append(service_type.lower())
@@ -147,7 +175,7 @@ def export_tickets_csv(request):
 
     writer = csv.writer(response)
     writer.writerow([
-        'เลขที่ใบงาน', 'ประเภทบริการ', 'หมวดหมู่', 'หัวข้อปัญหา', 'รายละเอียดอาการเสีย',
+        'เลขที่ใบงาน', 'สาขา', 'ประเภทบริการ', 'หมวดหมู่', 'หัวข้อปัญหา', 'รายละเอียดอาการเสีย',
         'สถานที่เกิดเหตุ', 'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะงาน',
         'ผู้แจ้งซ่อม', 'ช่างผู้รับผิดชอบ', 'วันที่แจ้งซ่อม', 'อัปเดตล่าสุด'
     ])
@@ -160,6 +188,7 @@ def export_tickets_csv(request):
 
         writer.writerow([
             f"#{t.id}",
+            str(t.branch) if t.branch else "-",
             t.get_service_type_display(),
             t.category.name if t.category else "-",
             t.title,
