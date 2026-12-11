@@ -1,24 +1,47 @@
 {% extends 'base.html' %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h4 class="fw-bold mb-0">📊 ภาพรวมสถิติระบบแจ้งซ่อม (Service Desk Dashboard)</h4>
+    <div class="d-flex align-items-center flex-wrap gap-3">
+        <h4 class="fw-bold mb-0">📊 ภาพรวมสถิติระบบแจ้งซ่อม (Service Desk Dashboard)</h4>
+        <!-- ตัวกรองสาขาสำหรับหน้า Dashboard -->
+        <form method="get" class="d-flex align-items-center gap-2">
+            <select name="branch" class="form-select form-select-sm fw-bold border-primary" style="min-width: 210px;" onchange="this.form.submit()">
+                <option value="">🏢 แสดงข้อมูล: ทุกสาขา</option>
+                {% for b in branches %}
+                    <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>
+                        🏢 {{ b.code }} - {{ b.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
     <div class="d-flex gap-2">
         <a href="{% url 'ticket_create' 'IT' %}" class="btn btn-primary fw-bold">+ 💻 แจ้งซ่อม IT</a>
         <a href="{% url 'ticket_create' 'BUILDING' %}" class="btn btn-warning fw-bold text-dark">+ 🏢 แจ้งซ่อมอาคาร</a>
     </div>
 </div>
 
-<!-- แถบดาวน์โหลดรายงานประจำเดือน -->
+<!-- แถบดาวน์โหลดรายงานประจำเดือน (เพิ่มตัวเลือกสาขา) -->
 <div class="card shadow-sm mb-4 border-success">
     <div class="card-body py-3">
         <form action="{% url 'export_tickets_csv' %}" method="get" class="row g-2 align-items-center">
             <div class="col-md-auto">
                 <span class="fw-bold text-success">📥 ส่งออกรายงานสรุปประจำเดือน (Excel / CSV):</span>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <input type="month" name="month" class="form-control form-control-sm" value="{{ current_month }}">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <select name="branch" class="form-select form-select-sm">
+                    <option value="">ทุกสาขา</option>
+                    {% for b in branches %}
+                        <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>
+                            {{ b.code }} - {{ b.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
                 <select name="service_type" class="form-select form-select-sm">
                     <option value="">ทั้งหมด (IT + อาคาร)</option>
                     <option value="IT">เฉพาะงานซ่อม IT</option>
@@ -75,7 +98,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-bold text-primary">💻 สถิติงานซ่อม IT (ทั้งหมด {{ it_total }} งาน)</h6>
-                <a href="{% url 'ticket_list_it' %}" class="btn btn-outline-primary btn-sm">ดูรายการ IT</a>
+                <a href="{% url 'ticket_list_it' %}{% if selected_branch %}?branch={{ selected_branch }}{% endif %}" class="btn btn-outline-primary btn-sm">ดูรายการ IT</a>
             </div>
             <div class="card-body">
                 <div class="row text-center">
@@ -100,7 +123,7 @@
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-bold text-dark">🏢 สถิติงานซ่อมอาคาร (ทั้งหมด {{ bd_total }} งาน)</h6>
-                <a href="{% url 'ticket_list_building' %}" class="btn btn-outline-dark btn-sm">ดูรายการอาคาร</a>
+                <a href="{% url 'ticket_list_building' %}{% if selected_branch %}?branch={{ selected_branch }}{% endif %}" class="btn btn-outline-dark btn-sm">ดูรายการอาคาร</a>
             </div>
             <div class="card-body">
                 <div class="row text-center">
@@ -126,13 +149,14 @@
 <div class="card shadow-sm mb-5">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h6 class="mb-0 fw-bold">🕒 รายการแจ้งซ่อมล่าสุด</h6>
-        <a href="{% url 'ticket_list' %}" class="text-decoration-none small">ดูทั้งหมด →</a>
+        <a href="{% url 'ticket_list' %}{% if selected_branch %}?branch={{ selected_branch }}{% endif %}" class="text-decoration-none small">ดูทั้งหมด →</a>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
                     <th>เลขที่</th>
+                    <th>สาขา</th>
                     <th>ประเภท</th>
                     <th>หัวข้อปัญหา</th>
                     <th>สถานที่</th>
@@ -145,6 +169,13 @@
                 <tr>
                     <td class="fw-bold">#{{ ticket.id }}</td>
                     <td>
+                        {% if ticket.branch %}
+                            <span class="badge bg-light text-dark border">{{ ticket.branch.code }}</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
                         {% if ticket.service_type == 'IT' %}
                             <span class="badge bg-info text-dark">งาน IT</span>
                         {% else %}
@@ -156,7 +187,7 @@
                     </td>
                     <td>{{ ticket.location|default:"-" }}</td>
                     <td>
-                        <span class="badge {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status == 'IN_PROGRESS' %}bg-primary{% elif ticket.status == 'RESOLVED' %}bg-success{% else %}bg-secondary{% endif %}">
+                        <span class="badge {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status in 'IN_PROGRESS,PENDING_PARTS' %}bg-primary{% elif ticket.status in 'RESOLVED,CLOSED' %}bg-success{% else %}bg-secondary{% endif %}">
                             {{ ticket.get_status_display }}
                         </span>
                     </td>
@@ -164,7 +195,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">ยังไม่มีรายการแจ้งซ่อมในระบบ</td>
+                    <td colspan="7" class="text-center py-4 text-muted">ยังไม่มีรายการแจ้งซ่อมในระบบ</td>
                 </tr>
                 {% endfor %}
             </tbody>
