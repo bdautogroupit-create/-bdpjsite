@@ -4,12 +4,14 @@ from django.conf import settings
 from django.conf.urls.static import static
 from tickets import views as ticket_views
 from accounts import views as account_views
+from django.http import HttpResponse
 
 admin.site.site_header = "ระบบแจ้งซ่อมออนไลน์ (IT & Building Service Desk)"
 admin.site.site_title = "Service Desk Admin"
 admin.site.index_title = "เมนูจัดการข้อมูลระบบ"
 
 urlpatterns = [
+    path('ping/', lambda request: HttpResponse('OK'), name='ping'), 
     path('admin/', admin.site.urls),
     path('accounts/register/', account_views.register, name='register'),
     path('accounts/', include('django.contrib.auth.urls')),
