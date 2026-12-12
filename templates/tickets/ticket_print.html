@@ -33,7 +33,34 @@
             print-color-adjust: exact;
             width: 24%;
         }
-        .box-area { border: 1px solid #333; padding: 12px; min-height: 90px; margin-bottom: 18px; font-size: 14px; }
+        .box-area { border: 1px solid #333; padding: 12px; min-height: 80px; margin-bottom: 18px; font-size: 14px; }
+        .image-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .image-item {
+            width: calc(33.33% - 7px);
+            box-sizing: border-box;
+            border: 1px solid #999;
+            padding: 4px;
+            text-align: center;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .image-item img {
+            width: 100%;
+            height: 145px;
+            object-fit: cover;
+            display: block;
+        }
+        .image-caption {
+            font-size: 11px;
+            color: #555;
+            margin-top: 3px;
+        }
+        .sign-table { page-break-inside: avoid; break-inside: avoid; }
         .sign-table td { width: 33.33%; text-align: center; padding-top: 45px; padding-bottom: 12px; }
         @media print { .no-print { display: none; } body { padding: 0; } }
     </style>
@@ -88,10 +115,33 @@
             <td colspan="3"><strong>{{ ticket.title }}</strong></td>
         </tr>
     </table>
+
     <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">รายละเอียดอาการเสีย:</div>
     <div class="box-area">{{ ticket.description|linebreaksbr }}</div>
+
+    {% if ticket.images.all %}
+    <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">รูปภาพประกอบอาการเสีย ({{ ticket.images.count }} รูป):</div>
+    <div class="image-grid">
+        {% for img in ticket.images.all %}
+        <div class="image-item">
+            <img src="{{ img.image.url }}" alt="รูปที่ {{ forloop.counter }}">
+            <div class="image-caption">รูปที่ {{ forloop.counter }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif ticket.image %}
+    <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">รูปภาพประกอบอาการเสีย:</div>
+    <div class="image-grid">
+        <div class="image-item">
+            <img src="{{ ticket.image.url }}" alt="รูปภาพประกอบ">
+            <div class="image-caption">รูปที่ 1</div>
+        </div>
+    </div>
+    {% endif %}
+
     <div style="font-weight: bold; margin-bottom: 6px; font-size: 14px;">บันทึกการซ่อม / การแก้ไขของเจ้าหน้าที่ (สำหรับช่าง):</div>
     <div class="box-area"></div>
+
     <table class="sign-table">
         <tr>
             <td>
