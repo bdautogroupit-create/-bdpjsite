@@ -87,3 +87,17 @@ class TicketComment(models.Model):
 
     def __str__(self):
         return f"Comment on #{self.ticket.id} by {self.author}"
+
+
+class TicketCommentImage(models.Model):
+    comment = models.ForeignKey(TicketComment, on_delete=models.CASCADE, related_name='images', verbose_name="คอมเมนต์")
+    image = models.ImageField(upload_to='comment_images/', verbose_name="รูปภาพประกอบคอมเมนต์")
+    uploaded_at = models.DateTimeField(auto_now_add=True, verbose_name="เวลาที่อัปโหลด")
+
+    class Meta:
+        verbose_name = "รูปภาพในคอมเมนต์"
+        verbose_name_plural = "รูปภาพในคอมเมนต์"
+        ordering = ['id']
+
+    def __str__(self):
+        return f"CommentImage #{self.id} for Comment #{self.comment.id}"

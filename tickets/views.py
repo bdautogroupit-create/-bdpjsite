@@ -3,9 +3,10 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Ticket, TicketImage
+from .models import Ticket, TicketImage, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
+
 
 def _get_filtered_tickets(user):
     tickets = Ticket.objects.select_related('branch', 'category', 'location', 'asset', 'requester', 'assigned_to').all().order_by('-created_at')
@@ -16,6 +17,7 @@ def _get_filtered_tickets(user):
     elif user.role == 'USER' and not user.is_superuser:
         tickets = tickets.filter(requester=user)
     return tickets
+
 
 @login_required
 def dashboard(request):
@@ -49,6 +51,7 @@ def dashboard(request):
     }
     return render(request, 'tickets/dashboard.html', context)
 
+
 @login_required
 def ticket_list(request, service_type=None):
     tickets = _get_filtered_tickets(request.user)
@@ -78,6 +81,7 @@ def ticket_list(request, service_type=None):
         'selected_status': selected_status,
     })
 
+
 @login_required
 def ticket_create(request, service_type):
     s_type = service_type.upper()
@@ -90,7 +94,6 @@ def ticket_create(request, service_type):
         form = TicketForm(request.POST, request.FILES, service_type=s_type)
         files = request.FILES.getlist('images')
 
-        # ตรวจสอบจำนวนรูปภาพตามประเภทงาน (IT: 1-3 รูป, อาคาร: 3-5 รูป)
         image_error = None
         if s_type == 'IT' and (len(files) < 1 or len(files) > 3):
             image_error = "งานแจ้งซ่อม IT กรุณาแนบรูปภาพประกอบอย่างน้อย 1 รูป และไม่เกิน 3 รูป"
@@ -112,7 +115,6 @@ def ticket_create(request, service_type):
                     TicketImage.objects.create(ticket=ticket, image=f)
 
             return redirect('ticket_list_by_type', service_type=s_type)
-
     else:
         form = TicketForm(service_type=s_type)
 
@@ -121,6 +123,7 @@ def ticket_create(request, service_type):
         'form_title': form_title,
         'service_type': s_type
     })
+
 
 @login_required
 def ticket_detail(request, pk):
@@ -138,12 +141,19 @@ def ticket_detail(request, pk):
                 return redirect('ticket_detail', pk=ticket.pk)
 
         elif 'add_comment' in request.POST:
-            comment_form = TicketCommentForm(request.POST)
+            comment_form = TicketCommentForm(request.POST, request.FILES)
+            comment_files = request.FILES.getlist('comment_images')
             if comment_form.is_valid():
                 comment = comment_form.save(commit=False)
                 comment.ticket = ticket
                 comment.author = request.user
                 comment.save()
+
+                for f in comment_files[:3]:
+                    if f.size > 0:
+                        f.seek(0)
+                        TicketCommentImage.objects.create(comment=comment, image=f)
+
                 return redirect('ticket_detail', pk=ticket.pk)
 
     comments = ticket.comments.all()
@@ -154,6 +164,7 @@ def ticket_detail(request, pk):
         'comment_form': comment_form,
     })
 
+
 @login_required
 def ticket_print(request, pk):
     ticket = get_object_or_404(Ticket, pk=pk)
@@ -162,6 +173,7 @@ def ticket_print(request, pk):
         'ticket': ticket,
         'comments': comments,
     })
+
 
 @login_required
 def export_tickets_csv(request):

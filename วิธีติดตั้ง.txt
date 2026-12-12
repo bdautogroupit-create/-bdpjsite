@@ -1,0 +1,11 @@
+คู่มือติดตั้งไฟล์อัปเดต (ระบบแนบรูปภาพในช่องคอมเมนต์ BD Service Desk)
+====================================================================
+1. แตกไฟล์ ZIP นี้ แล้วนำไฟล์ทั้ง 4 ไฟล์ไปวางทับตามโฟลเดอร์ในโปรเจกต์ของท่าน:
+   - tickets/models.py
+   - tickets/views.py
+   - tickets/admin.py
+   - templates/tickets/ticket_detail.html
+
+2. รันคำสั่งอัปเดตฐานข้อมูลและส่งขึ้น GitHub / Render ในเทอร์มินัล:
+   python manage.py makemigrations tickets && python manage.py migrate
+   git add . && git commit -m "Add multi-image attachment support to ticket comments" && git push
