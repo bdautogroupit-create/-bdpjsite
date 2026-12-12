@@ -106,13 +106,10 @@ def ticket_create(request, service_type):
             ticket.service_type = s_type
             ticket.save()
 
-            for index, f in enumerate(files):
+            for f in files:
                 if f.size > 0:
+                    f.seek(0)
                     TicketImage.objects.create(ticket=ticket, image=f)
-                    if index == 0:
-                        f.seek(0)
-                        ticket.image = f
-                        ticket.save(update_fields=['image'])
 
             return redirect('ticket_list_by_type', service_type=s_type)
 
