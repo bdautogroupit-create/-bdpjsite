@@ -104,14 +104,18 @@ def ticket_create(request, service_type):
             ticket = form.save(commit=False)
             ticket.requester = request.user
             ticket.service_type = s_type
-            if files:
-                ticket.image = files[0]  # เก็บรูปแรกไว้ในฟิลด์หลักด้วย เพื่อความเข้ากันได้กับหน้าเดิม
             ticket.save()
 
-            for f in files:
-                TicketImage.objects.create(ticket=ticket, image=f)
+            for index, f in enumerate(files):
+                if f.size > 0:
+                    TicketImage.objects.create(ticket=ticket, image=f)
+                    if index == 0:
+                        f.seek(0)
+                        ticket.image = f
+                        ticket.save(update_fields=['image'])
 
             return redirect('ticket_list_by_type', service_type=s_type)
+
     else:
         form = TicketForm(service_type=s_type)
 
