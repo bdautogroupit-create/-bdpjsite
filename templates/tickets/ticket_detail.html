@@ -58,8 +58,22 @@
         <small class="text-muted d-block mb-1">รายละเอียดอาการเสีย</small>
         <p class="mb-3">{{ ticket.description|linebreaksbr }}</p>
 
-        {% if ticket.image %}
-        <small class="text-muted d-block mb-2">รูปภาพประกอบ</small>
+        {% if ticket.images.all %}
+        <small class="text-muted d-block mb-2">📷 รูปภาพประกอบ ({{ ticket.images.count }} รูป — คลิกที่รูปเพื่อขยายขนาดเต็ม)</small>
+        <div class="row g-3 mb-2">
+            {% for img in ticket.images.all %}
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ img.image.url }}" target="_blank" class="text-decoration-none">
+                    <div class="border rounded p-1 bg-light shadow-sm h-100">
+                        <img src="{{ img.image.url }}" alt="รูปภาพประกอบที่ {{ forloop.counter }}" class="img-fluid rounded" style="height: 180px; width: 100%; object-fit: cover;">
+                        <div class="text-center small text-muted mt-1">รูปที่ {{ forloop.counter }}</div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif ticket.image %}
+        <small class="text-muted d-block mb-2">📷 รูปภาพประกอบ (คลิกที่รูปเพื่อขยายขนาดเต็ม)</small>
         <div class="mb-2">
             <a href="{{ ticket.image.url }}" target="_blank">
                 <img src="{{ ticket.image.url }}" alt="รูปภาพประกอบ" class="img-fluid rounded border" style="max-height: 360px;">

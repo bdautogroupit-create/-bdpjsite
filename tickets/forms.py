@@ -5,7 +5,7 @@ from assets.models import Branch, Location, Asset
 class TicketForm(forms.ModelForm):
     class Meta:
         model = Ticket
-        fields = ['branch', 'category', 'title', 'description', 'location', 'asset', 'priority', 'image']
+        fields = ['branch', 'category', 'title', 'description', 'location', 'asset', 'priority']
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'ระบุอาการเสียสั้นๆ เช่น เปิดคอมไม่ติด, แอร์ไม่เย็น'}),
             'description': forms.Textarea(attrs={'rows': 4, 'placeholder': 'อธิบายรายละเอียดเพิ่มเติม...'}),

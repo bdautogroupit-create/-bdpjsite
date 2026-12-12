@@ -45,7 +45,7 @@ class Ticket(models.Model):
     asset = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="อุปกรณ์ที่เสีย (ถ้ามี)")
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='MEDIUM', verbose_name="ความเร่งด่วน")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN', verbose_name="สถานะ")
-    image = models.ImageField(upload_to='ticket_images/', null=True, blank=True, verbose_name="รูปภาพประกอบ")
+    image = models.ImageField(upload_to='ticket_images/', null=True, blank=True, verbose_name="รูปภาพประกอบหลัก")
     requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='requested_tickets', verbose_name="ผู้แจ้งซ่อม")
     assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_tickets', verbose_name="ช่างผู้รับผิดชอบ")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="วันที่แจ้ง")
@@ -58,6 +58,20 @@ class Ticket(models.Model):
 
     def __str__(self):
         return f"#{self.id} - {self.title}"
+
+
+class TicketImage(models.Model):
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name='images', verbose_name="ใบแจ้งซ่อม")
+    image = models.ImageField(upload_to='ticket_images/', verbose_name="รูปภาพประกอบ")
+    uploaded_at = models.DateTimeField(auto_now_add=True, verbose_name="เวลาที่อัปโหลด")
+
+    class Meta:
+        verbose_name = "รูปภาพประกอบใบแจ้งซ่อม"
+        verbose_name_plural = "รูปภาพประกอบใบแจ้งซ่อม"
+        ordering = ['id']
+
+    def __str__(self):
+        return f"Image #{self.id} for Ticket #{self.ticket.id}"
 
 
 class TicketComment(models.Model):

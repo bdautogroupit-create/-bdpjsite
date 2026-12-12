@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Ticket
+from .models import Ticket, TicketImage
 from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
 
@@ -88,11 +88,29 @@ def ticket_create(request, service_type):
 
     if request.method == 'POST':
         form = TicketForm(request.POST, request.FILES, service_type=s_type)
-        if form.is_valid():
+        files = request.FILES.getlist('images')
+
+        # ตรวจสอบจำนวนรูปภาพตามประเภทงาน (IT: 1-3 รูป, อาคาร: 3-5 รูป)
+        image_error = None
+        if s_type == 'IT' and (len(files) < 1 or len(files) > 3):
+            image_error = "งานแจ้งซ่อม IT กรุณาแนบรูปภาพประกอบอย่างน้อย 1 รูป และไม่เกิน 3 รูป"
+        elif s_type == 'BUILDING' and (len(files) < 3 or len(files) > 5):
+            image_error = "งานแจ้งซ่อมอาคาร กรุณาแนบรูปภาพประกอบอย่างน้อย 3 รูป และไม่เกิน 5 รูป"
+
+        if image_error:
+            form.add_error(None, image_error)
+
+        if form.is_valid() and not image_error:
             ticket = form.save(commit=False)
             ticket.requester = request.user
             ticket.service_type = s_type
+            if files:
+                ticket.image = files[0]  # เก็บรูปแรกไว้ในฟิลด์หลักด้วย เพื่อความเข้ากันได้กับหน้าเดิม
             ticket.save()
+
+            for f in files:
+                TicketImage.objects.create(ticket=ticket, image=f)
+
             return redirect('ticket_list_by_type', service_type=s_type)
     else:
         form = TicketForm(service_type=s_type)
