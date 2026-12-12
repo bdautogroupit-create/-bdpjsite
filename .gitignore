@@ -1,0 +1,22 @@
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Django local database & media uploads
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# Environment variables & secrets
+.env
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
