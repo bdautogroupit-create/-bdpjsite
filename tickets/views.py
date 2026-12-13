@@ -6,6 +6,8 @@ from django.contrib.auth.decorators import login_required
 from .models import Ticket, TicketImage, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
+from django.core.paginator import Paginator
+
 
 
 def _get_filtered_tickets(user):
@@ -72,8 +74,13 @@ def ticket_list(request, service_type=None):
     if selected_status:
         tickets = tickets.filter(status=selected_status)
 
+    paginator = Paginator(tickets, 15)  # แบ่งหน้าละ 15 รายการ
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
     return render(request, 'tickets/ticket_list.html', {
-        'tickets': tickets,
+        'tickets': page_obj,
+        'page_obj': page_obj,
         'current_type': service_type,
         'page_title': page_title,
         'branches': branches,
