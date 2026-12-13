@@ -16,31 +16,48 @@
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark navbar-navy mb-4 shadow-sm">
         <div class="container">
-        <a class="navbar-brand fw-bold d-flex align-items-center" href="/">
-            <!-- <img src="{% static 'images/logo.png' %}" alt="Logo" height="32" class="me-2"> -->
-            <span>BD Service Desk</span>
-        </a>            
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="/">
+                <!-- <img src="{% static 'images/logo.png' %}" alt="Logo" height="32" class="me-2"> -->
+                <span>BD Service Desk</span>
+            </a>
+
             {% if user.is_authenticated %}
-            <div class="navbar-nav me-auto ms-3">
-                <a class="nav-link text-white fw-bold" href="{% url 'dashboard' %}">📊 ภาพรวมสถิติ</a>
-                <a class="nav-link text-white" href="{% url 'ticket_list' %}">📋 งานทั้งหมด</a>
-                <a class="nav-link text-white" href="{% url 'ticket_list_it' %}">💻 แจ้งซ่อม IT</a>
-                <a class="nav-link text-white" href="{% url 'ticket_list_building' %}">🏢 แจ้งซ่อมอาคาร</a>
+            <button class="navbar-toggler border-light" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link text-white fw-bold" href="{% url 'dashboard' %}">📊 ภาพรวมสถิติ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="{% url 'ticket_list' %}">📋 งานทั้งหมด</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="{% url 'ticket_list_it' %}">💻 แจ้งซ่อม IT</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="{% url 'ticket_list_building' %}">🏢 แจ้งซ่อมอาคาร</a>
+                    </li>
+                </ul>
+
+                <hr class="border-light opacity-25 d-lg-none my-2">
+
+                <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center text-white gap-2 pb-2 pb-lg-0">
+                    <span class="me-lg-2 small">สวัสดี, {{ user.first_name|default:user.username }} ({{ user.get_role_display }})</span>
+                    <div class="d-flex gap-2">
+                        {% if user.is_staff %}
+                            <a href="/admin/" class="btn btn-outline-light btn-sm">จัดการหลังบ้าน</a>
+                        {% endif %}
+                        <form action="{% url 'logout' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-light btn-sm fw-bold" style="color: #1e3a5f;">ออกจากระบบ</button>
+                        </form>
+                    </div>
+                </div>
             </div>
             {% endif %}
-
-            <div class="d-flex align-items-center text-white">
-                {% if user.is_authenticated %}
-                    <span class="me-3 small">สวัสดี, {{ user.first_name|default:user.username }} ({{ user.get_role_display }})</span>
-                    {% if user.is_staff %}
-                        <a href="/admin/" class="btn btn-outline-light btn-sm me-2">จัดการหลังบ้าน</a>
-                    {% endif %}
-                    <form action="{% url 'logout' %}" method="post" class="d-inline">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-light btn-sm fw-bold" style="color: #1e3a5f;">ออกจากระบบ</button>
-                    </form>
-                {% endif %}
-            </div>
         </div>
     </nav>
 
