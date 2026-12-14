@@ -242,11 +242,12 @@ def notify_new_ticket(ticket, request=None):
     alt_text = f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}: {ticket.title} ({branch_text})"
     return send_line_flex(group_id, alt_text, flex_contents)
 
-def notify_ticket_update(ticket, status_changed=False, old_status_display="", comment=None, image_count=0, updated_by=None, request=None):
+def notify_ticket_update(ticket, status_changed=False, old_status_display="", comment=None, image_count=0, actor=None, updated_by=None, request=None):
     group_id, type_label, _ = _get_group_and_type(ticket)
     if not group_id:
         return False
 
+    user_actor = actor or updated_by
     icon, card_color = STATUS_THEME.get(ticket.status, ('🔄', '#2563eb'))
     new_status_display = ticket.get_status_display()
     branch_text = f"{ticket.branch.code} - {ticket.branch.name}" if ticket.branch else "-"
@@ -255,9 +256,9 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
         location_text = f"{location_text} ({ticket.area})"
     detail_url = _get_detail_url(ticket, request)
 
-    if updated_by:
-        actor_name = f"{updated_by.first_name} {updated_by.last_name}".strip() or updated_by.username
-        role_tag = " (เจ้าหน้าที่/ช่าง)" if updated_by.is_staff else ""
+    if user_actor:
+        actor_name = f"{user_actor.first_name} {user_actor.last_name}".strip() or user_actor.username
+        role_tag = " (เจ้าหน้าที่/ช่าง)" if user_actor.is_staff else ""
     elif comment:
         actor_name = f"{comment.author.first_name} {comment.author.last_name}".strip() or comment.author.username
         role_tag = " (เจ้าหน้าที่/ช่าง)" if comment.author.is_staff else ""
