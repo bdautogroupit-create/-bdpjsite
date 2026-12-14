@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from .models import Ticket, TicketImage, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
-from .line_notify import notify_new_ticket, send_line_reply
+from .line_notify import notify_new_ticket, notify_ticket_status_update, send_line_reply
 from assets.models import Branch
 
 def _get_filtered_tickets(user):
@@ -138,12 +138,17 @@ def ticket_detail(request, pk):
     if request.method == 'POST':
         if 'update_status' in request.POST:
             new_status = request.POST.get('status')
-            if new_status:
+            if new_status and new_status != ticket.status:
+                old_status_display = ticket.get_status_display()
                 ticket.status = new_status
                 if not ticket.assigned_to:
                     ticket.assigned_to = request.user
                 ticket.save()
-                return redirect('ticket_detail', pk=ticket.pk)
+                notify_ticket_status_update(ticket, request.user, old_status_display, request)
+            elif new_status and not ticket.assigned_to:
+                ticket.assigned_to = request.user
+                ticket.save()
+            return redirect('ticket_detail', pk=ticket.pk)
 
         elif 'add_comment' in request.POST:
             comment_form = TicketCommentForm(request.POST, request.FILES)
