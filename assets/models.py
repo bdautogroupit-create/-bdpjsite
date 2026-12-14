@@ -16,16 +16,27 @@ class Branch(models.Model):
 
 
 class Location(models.Model):
-    building = models.CharField(max_length=100, verbose_name="อาคาร")
-    floor = models.CharField(max_length=50, verbose_name="ชั้น")
-    room = models.CharField(max_length=100, verbose_name="ห้อง / โซน")
+    name = models.CharField(max_length=150, verbose_name="ชื่อสถานที่")
 
     class Meta:
-        verbose_name = "ข้อมูลสถานที่และอาคาร"
-        verbose_name_plural = "ข้อมูลสถานที่และอาคาร"
+        verbose_name = "ข้อมูลสถานที่"
+        verbose_name_plural = "ข้อมูลสถานที่"
+        ordering = ['name']
 
     def __str__(self):
-        return f"{self.building} - ชั้น {self.floor} ({self.room})"
+        return self.name
+
+
+class Area(models.Model):
+    name = models.CharField(max_length=150, verbose_name="ชื่อบริเวณ")
+
+    class Meta:
+        verbose_name = "ข้อมูลบริเวณ"
+        verbose_name_plural = "ข้อมูลบริเวณ"
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
 
 
 class Asset(models.Model):
@@ -52,4 +63,3 @@ class Asset(models.Model):
 
     def __str__(self):
         return f"{self.asset_code} - {self.name}"
-

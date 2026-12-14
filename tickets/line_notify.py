@@ -4,7 +4,6 @@ import requests
 LINE_PUSH_URL = "https://" + "api.line.me/v2/bot/message/push"
 LINE_REPLY_URL = "https://" + "api.line.me/v2/bot/message/reply"
 
-
 def send_line_push(target_id, message_text):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
     if not token or not target_id:
@@ -69,6 +68,7 @@ def notify_new_ticket(ticket, request=None):
     branch_text = f"{ticket.branch.code} - {ticket.branch.name}" if ticket.branch else "-"
     category_text = ticket.category.name if ticket.category else "-"
     location_text = str(ticket.location) if ticket.location else "-"
+    area_text = str(ticket.area) if ticket.area else "-"
     asset_text = str(ticket.asset) if ticket.asset else "-"
     requester_name = f"{ticket.requester.first_name} {ticket.requester.last_name}".strip() or ticket.requester.username
     img_count = ticket.images.count()
@@ -85,6 +85,7 @@ def notify_new_ticket(ticket, request=None):
         f"หมวดหมู่: {category_text}\n"
         f"หัวข้อ: {ticket.title}\n"
         f"สถานที่: {location_text}\n"
+        f"บริเวณ: {area_text}\n"
         f"อุปกรณ์: {asset_text}\n"
         f"ความเร่งด่วน: {ticket.get_priority_display()}\n"
         f"ผู้แจ้ง: {requester_name}\n"

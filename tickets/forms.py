@@ -1,11 +1,11 @@
 from django import forms
 from .models import Ticket, Category, TicketComment
-from assets.models import Branch, Location, Asset
+from assets.models import Branch, Location, Area, Asset
 
 class TicketForm(forms.ModelForm):
     class Meta:
         model = Ticket
-        fields = ['branch', 'category', 'title', 'description', 'location', 'asset', 'priority']
+        fields = ['branch', 'category', 'title', 'description', 'location', 'area', 'asset', 'priority']
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'ระบุอาการเสียสั้นๆ เช่น เปิดคอมไม่ติด, แอร์ไม่เย็น'}),
             'description': forms.Textarea(attrs={'rows': 4, 'placeholder': 'อธิบายรายละเอียดเพิ่มเติม...'}),
@@ -19,6 +19,12 @@ class TicketForm(forms.ModelForm):
             self.fields['branch'].queryset = Branch.objects.filter(is_active=True)
             self.fields['branch'].empty_label = "-- เลือกสาขา --"
             self.fields['branch'].required = True
+
+        if 'location' in self.fields:
+            self.fields['location'].empty_label = "-- เลือกสถานที่ --"
+
+        if 'area' in self.fields:
+            self.fields['area'].empty_label = "-- เลือกบริเวณ --"
 
         if service_type:
             if 'category' in self.fields:

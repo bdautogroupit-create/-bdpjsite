@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <a href="/tickets/" class="btn btn-outline-secondary btn-sm me-2">← กลับหน้ารายการ</a>
         <span class="h4 fw-bold align-middle mb-0">ใบแจ้งซ่อม #{{ ticket.id }}: {{ ticket.title }}</span>
@@ -15,12 +15,12 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">สาขา / สถานที่เกิดเหตุ</small>
+                <small class="text-muted d-block">สาขา / สถานที่ / บริเวณที่เกิดเหตุ</small>
                 <p class="fw-bold mb-0">
                     {% if ticket.branch %}
                         <span class="badge bg-primary me-1">{{ ticket.branch.code }}</span> {{ ticket.branch.name }} — 
                     {% endif %}
-                    {{ ticket.location|default:"-" }}
+                    {{ ticket.location|default:"-" }}{% if ticket.area %} ({{ ticket.area }}){% endif %}
                 </p>
             </div>
             <div class="col-md-6 mb-3">
@@ -108,7 +108,7 @@
 </div>
 {% endif %}
 
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0 mb-5">
     <div class="card-header bg-light fw-bold">💬 บันทึกการซ่อม / ประวัติการติดตามงาน</div>
     <div class="card-body">
         {% for comment in ticket.comments.all %}
@@ -148,7 +148,6 @@
                 <label class="form-label fw-bold small mb-1">พิมพ์ข้อความ / บันทึกอัปเดตงาน:</label>
                 {{ comment_form.message }}
             </div>
-
 
             <div class="mb-2">
                 <div class="d-flex justify-content-between align-items-center">

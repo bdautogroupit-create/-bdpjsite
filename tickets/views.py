@@ -1,21 +1,18 @@
 import csv
+import json
 from django.http import HttpResponse
 from django.utils import timezone
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
 from .models import Ticket, TicketImage, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
-from assets.models import Branch
-from django.core.paginator import Paginator
-import json
-from django.views.decorators.csrf import csrf_exempt
 from .line_notify import notify_new_ticket, send_line_reply
-
-
-
+from assets.models import Branch
 
 def _get_filtered_tickets(user):
-    tickets = Ticket.objects.select_related('branch', 'category', 'location', 'asset', 'requester', 'assigned_to').all().order_by('-created_at')
+    tickets = Ticket.objects.select_related('branch', 'category', 'location', 'area', 'asset', 'requester', 'assigned_to').all().order_by('-created_at')
     if user.role == 'IT_TECH':
         tickets = tickets.filter(service_type='IT')
     elif user.role == 'MAINT_TECH':
@@ -23,7 +20,6 @@ def _get_filtered_tickets(user):
     elif user.role == 'USER' and not user.is_superuser:
         tickets = tickets.filter(requester=user)
     return tickets
-
 
 @login_required
 def dashboard(request):
@@ -57,7 +53,6 @@ def dashboard(request):
     }
     return render(request, 'tickets/dashboard.html', context)
 
-
 @login_required
 def ticket_list(request, service_type=None):
     tickets = _get_filtered_tickets(request.user)
@@ -78,7 +73,7 @@ def ticket_list(request, service_type=None):
     if selected_status:
         tickets = tickets.filter(status=selected_status)
 
-    paginator = Paginator(tickets, 15)  # แบ่งหน้าละ 15 รายการ
+    paginator = Paginator(tickets, 15)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
@@ -91,7 +86,6 @@ def ticket_list(request, service_type=None):
         'selected_branch': selected_branch,
         'selected_status': selected_status,
     })
-
 
 @login_required
 def ticket_create(request, service_type):
@@ -125,7 +119,7 @@ def ticket_create(request, service_type):
                     f.seek(0)
                     TicketImage.objects.create(ticket=ticket, image=f)
 
-            notify_new_ticket(ticket, request)  # <-- เพิ่มบรรทัดนี้
+            notify_new_ticket(ticket, request)
             return redirect('ticket_list_by_type', service_type=s_type)
     else:
         form = TicketForm(service_type=s_type)
@@ -135,7 +129,6 @@ def ticket_create(request, service_type):
         'form_title': form_title,
         'service_type': s_type
     })
-
 
 @login_required
 def ticket_detail(request, pk):
@@ -176,7 +169,6 @@ def ticket_detail(request, pk):
         'comment_form': comment_form,
     })
 
-
 @login_required
 def ticket_print(request, pk):
     ticket = get_object_or_404(Ticket, pk=pk)
@@ -185,7 +177,6 @@ def ticket_print(request, pk):
         'ticket': ticket,
         'comments': comments,
     })
-
 
 @login_required
 def export_tickets_csv(request):
@@ -219,7 +210,7 @@ def export_tickets_csv(request):
     writer = csv.writer(response)
     writer.writerow([
         'เลขที่ใบงาน', 'สาขา', 'ประเภทบริการ', 'หมวดหมู่', 'หัวข้อปัญหา', 'รายละเอียดอาการเสีย',
-        'สถานที่เกิดเหตุ', 'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะงาน',
+        'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ', 'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะงาน',
         'ผู้แจ้งซ่อม', 'ช่างผู้รับผิดชอบ', 'วันที่แจ้งซ่อม', 'อัปเดตล่าสุด'
     ])
 
@@ -237,6 +228,7 @@ def export_tickets_csv(request):
             t.title,
             t.description,
             str(t.location) if t.location else "-",
+            str(t.area) if t.area else "-",
             str(t.asset) if t.asset else "-",
             t.get_priority_display(),
             t.get_status_display(),

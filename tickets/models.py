@@ -1,6 +1,6 @@
 from django.db import models
 from django.conf import settings
-from assets.models import Branch, Location, Asset
+from assets.models import Branch, Location, Area, Asset
 
 class Category(models.Model):
     CATEGORY_TYPE_CHOICES = [
@@ -42,6 +42,7 @@ class Ticket(models.Model):
     title = models.CharField(max_length=200, verbose_name="หัวข้อปัญหา")
     description = models.TextField(verbose_name="รายละเอียดอาการเสีย")
     location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สถานที่เกิดเหตุ")
+    area = models.ForeignKey(Area, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="บริเวณที่เกิดเหตุ")
     asset = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="อุปกรณ์ที่เสีย (ถ้ามี)")
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='MEDIUM', verbose_name="ความเร่งด่วน")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN', verbose_name="สถานะ")
