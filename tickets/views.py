@@ -1,26 +1,29 @@
-import csv
 import json
-from datetime import datetime
+import csv
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.core.paginator import Paginator
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-from .models import Ticket, TicketImage, TicketCommentImage
+
+from .models import Ticket, TicketImage, TicketComment, TicketCommentImage, Category
 from .forms import TicketForm, TicketCommentForm
-from .line_notify import notify_new_ticket, notify_ticket_status_update, notify_new_comment, send_line_reply
 from assets.models import Branch
+from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply
 
 
 def _get_filtered_tickets(user):
-    tickets = Ticket.objects.select_related('branch', 'category', 'location', 'area', 'asset', 'requester', 'assigned_to').all().order_by('-created_at')
-    if user.is_superuser or user.role == 'MANAGER':
-        return tickets
-    if user.role == 'IT_STAFF':
-        return tickets.filter(service_type='IT')
-    if user.role == 'BUILDING_STAFF':
-        return tickets.filter(service_type='BUILDING')
-    return tickets.filter(requester=user)
+    tickets = Ticket.objects.select_related(
+        'branch', 'category', 'location', 'area', 'asset', 'requester', 'assigned_to'
+    ).all().order_by('-created_at')
+
+    if not user.is_staff:
+        if hasattr(user, 'branch') and user.branch:
+            tickets = tickets.filter(branch=user.branch)
+        else:
+            tickets = tickets.filter(requester=user)
+    return tickets
 
 
 @login_required
@@ -50,9 +53,11 @@ def dashboard(request):
     bd_done = bd_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count()
 
     recent_tickets = tickets[:5]
-    current_month = datetime.now().strftime('%Y-%m')
+    current_month = timezone.localtime(timezone.now()).strftime('%Y-%m')
 
     return render(request, 'tickets/dashboard.html', {
+        'branches': branches,
+        'selected_branch': selected_branch,
         'total_count': total_count,
         'open_count': open_count,
         'progress_count': progress_count,
@@ -67,8 +72,6 @@ def dashboard(request):
         'bd_done': bd_done,
         'recent_tickets': recent_tickets,
         'current_month': current_month,
-        'branches': branches,
-        'selected_branch': selected_branch,
     })
 
 
@@ -108,24 +111,20 @@ def ticket_list(request, service_type=None):
 
 
 @login_required
-def ticket_create(request, service_type=None):
-    s_type = service_type if service_type in ['IT', 'BUILDING'] else 'IT'
-    form_title = "💻 แบบฟอร์มแจ้งซ่อมงาน IT" if s_type == 'IT' else "🏢 แบบฟอร์มแจ้งซ่อมงานอาคารและสถานที่"
-    min_images = 1 if s_type == 'IT' else 3
-    max_images = 3 if s_type == 'IT' else 5
+def ticket_create(request, service_type):
+    s_type = service_type.upper()
+    if s_type not in ['IT', 'BUILDING']:
+        return redirect('dashboard')
 
+    image_error = None
     if request.method == 'POST':
         form = TicketForm(request.POST, request.FILES, service_type=s_type)
         files = request.FILES.getlist('images')
 
-        image_error = None
-        if len(files) < min_images:
-            image_error = f"งานแจ้งซ่อมประเภทนี้จำเป็นต้องแนบรูปภาพอย่างน้อย {min_images} รูป (สูงสุด {max_images} รูป)"
-        elif len(files) > max_images:
-            image_error = f"สามารถแนบรูปภาพได้สูงสุด {max_images} รูปเท่านั้น"
-
-        if image_error:
-            form.add_error(None, image_error)
+        if s_type == 'IT' and not (1 <= len(files) <= 3):
+            image_error = "งานแจ้งซ่อม IT กรุณาแนบรูปภาพ 1 ถึง 3 รูป"
+        elif s_type == 'BUILDING' and not (3 <= len(files) <= 5):
+            image_error = "งานแจ้งซ่อมอาคาร กรุณาแนบรูปภาพ 3 ถึง 5 รูป"
 
         if form.is_valid() and not image_error:
             ticket = form.save(commit=False)
@@ -142,16 +141,14 @@ def ticket_create(request, service_type=None):
             return redirect('ticket_list_by_type', service_type=s_type)
     else:
         initial_data = {}
-        if getattr(request.user, 'branch', None):
+        if hasattr(request.user, 'branch') and request.user.branch:
             initial_data['branch'] = request.user.branch
         form = TicketForm(service_type=s_type, initial=initial_data)
 
     return render(request, 'tickets/ticket_form.html', {
         'form': form,
-        'form_title': form_title,
         'service_type': s_type,
-        'min_images': min_images,
-        'max_images': max_images,
+        'image_error': image_error,
     })
 
 
@@ -159,47 +156,45 @@ def ticket_create(request, service_type=None):
 def ticket_detail(request, pk):
     ticket = get_object_or_404(Ticket, pk=pk)
 
-    if request.method == 'POST' and 'submit_action' in request.POST:
+    if request.method == 'POST':
         old_status = ticket.status
         old_status_display = ticket.get_status_display()
         status_changed = False
 
         if request.user.is_staff and 'status' in request.POST:
             new_status = request.POST.get('status')
-            valid_statuses = dict(Ticket.STATUS_CHOICES).keys()
+            valid_statuses = [choice[0] for choice in Ticket.STATUS_CHOICES]
             if new_status in valid_statuses and new_status != old_status:
                 ticket.status = new_status
-                if not ticket.assigned_to and new_status in ['IN_PROGRESS', 'PENDING_PARTS', 'RESOLVED']:
+                if not ticket.assigned_to and new_status in ['IN_PROGRESS', 'PENDING_PARTS', 'RESOLVED', 'CLOSED']:
                     ticket.assigned_to = request.user
                 ticket.save()
                 status_changed = True
 
         message_text = request.POST.get('message', '').strip()
-        comment_files = [f for f in request.FILES.getlist('comment_images') if f.size > 0]
+        comment_files = request.FILES.getlist('comment_images')
+        valid_files = [f for f in comment_files[:3] if f.size > 0]
 
-        if message_text or comment_files:
-            comment_form = TicketCommentForm(request.POST, request.FILES)
-            if comment_form.is_valid():
-                comment = comment_form.save(commit=False)
-                comment.ticket = ticket
-                comment.author = request.user
-                comment.save()
+        comment_obj = None
+        if message_text or valid_files:
+            comment_obj = TicketComment.objects.create(
+                ticket=ticket,
+                author=request.user,
+                message=message_text if message_text else f"(แนบรูปภาพประกอบ {len(valid_files)} รูป)"
+            )
+            for f in valid_files:
+                f.seek(0)
+                TicketCommentImage.objects.create(comment=comment_obj, image=f)
 
-                saved_img_count = 0
-                for f in comment_files[:3]:
-                    f.seek(0)
-                    TicketCommentImage.objects.create(comment=comment, image=f)
-                    saved_img_count += 1
-
-                notify_new_comment(
-                    ticket,
-                    comment,
-                    image_count=saved_img_count,
-                    request=request,
-                    old_status_display=old_status_display if status_changed else None
-                )
-        elif status_changed:
-            notify_ticket_status_update(ticket, old_status_display, request.user, request)
+        if status_changed or comment_obj is not None:
+            notify_ticket_update(
+                ticket=ticket,
+                actor=request.user,
+                old_status_display=old_status_display if status_changed else None,
+                comment=comment_obj,
+                image_count=len(valid_files),
+                request=request
+            )
 
         return redirect('ticket_detail', pk=ticket.pk)
 
@@ -219,60 +214,46 @@ def ticket_print(request, pk):
 @login_required
 def export_tickets_csv(request):
     tickets = _get_filtered_tickets(request.user)
-    month_str = request.GET.get('month', '')
-    service_type = request.GET.get('service_type', '')
+    month = request.GET.get('month', '')
     branch_id = request.GET.get('branch', '')
+    service_type = request.GET.get('service_type', '')
 
-    filename = "service_desk_report_all.csv"
-    if month_str:
+    if month:
         try:
-            year, month = map(int, month_str.split('-'))
-            tickets = tickets.filter(created_at__year=year, created_at__month=month)
-            filename = f"service_desk_report_{year}_{month:02d}.csv"
+            year, m = month.split('-')
+            tickets = tickets.filter(created_at__year=int(year), created_at__month=int(m))
         except ValueError:
             pass
-
     if branch_id:
         tickets = tickets.filter(branch_id=branch_id)
-        branch_obj = Branch.objects.filter(id=branch_id).first()
-        if branch_obj:
-            filename = filename.replace(".csv", f"_{branch_obj.code}.csv")
-
     if service_type in ['IT', 'BUILDING']:
         tickets = tickets.filter(service_type=service_type)
-        filename = filename.replace(".csv", f"_{service_type}.csv")
 
     response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
-    response.write('﻿')
+    response['Content-Disposition'] = f'attachment; filename="service_desk_report_{month or "all"}.csv"'
 
     writer = csv.writer(response)
     writer.writerow([
-        'เลขที่ใบงาน', 'สาขา', 'ประเภทงาน', 'หมวดหมู่', 'หัวข้อปัญหา', 'รายละเอียด',
-        'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ', 'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะปัจจุบัน',
-        'ผู้แจ้งซ่อม', 'ช่างผู้รับผิดชอบ', 'วันที่แจ้งซ่อม'
+        'เลขที่ใบงาน', 'วันที่แจ้ง', 'สาขา', 'ประเภทงาน', 'หมวดหมู่',
+        'หัวข้อปัญหา', 'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ', 'อุปกรณ์/ครุภัณฑ์',
+        'ความเร่งด่วน', 'สถานะ', 'ผู้แจ้งซ่อม', 'ช่างผู้รับผิดชอบ'
     ])
 
     for t in tickets:
-        branch_name = f"{t.branch.code} - {t.branch.name}" if t.branch else "-"
-        requester_name = f"{t.requester.first_name} {t.requester.last_name}".strip() or t.requester.username
-        assigned_name = (f"{t.assigned_to.first_name} {t.assigned_to.last_name}".strip() or t.assigned_to.username) if t.assigned_to else "ยังไม่ระบุ"
-
         writer.writerow([
-            f"#{t.id}",
-            branch_name,
-            "งานซ่อม IT" if t.service_type == 'IT' else "งานซ่อมอาคาร",
-            t.category.name if t.category else "-",
+            t.id,
+            timezone.localtime(t.created_at).strftime('%d/%m/%Y %H:%M'),
+            str(t.branch) if t.branch else '-',
+            'งานซ่อม IT' if t.service_type == 'IT' else 'งานซ่อมอาคาร',
+            t.category.name if t.category else '-',
             t.title,
-            t.description,
-            str(t.location) if t.location else "-",
-            str(t.area) if t.area else "-",
-            str(t.asset) if t.asset else "-",
+            str(t.location) if t.location else '-',
+            str(t.area) if t.area else '-',
+            str(t.asset) if t.asset else '-',
             t.get_priority_display(),
             t.get_status_display(),
-            requester_name,
-            assigned_name,
-            t.created_at.strftime('%d/%m/%Y %H:%M')
+            t.requester.get_full_name() or t.requester.username,
+            (t.assigned_to.get_full_name() or t.assigned_to.username) if t.assigned_to else '-'
         ])
 
     return response
@@ -293,20 +274,20 @@ def line_webhook(request):
                     print(f"=== LINE GROUP ID DETECTED: {group_id} ===")
 
                     if event_type == 'join':
-                        send_line_reply(
-                            reply_token,
-                            f"✅ บอท BD Service Desk เข้าร่วมกลุ่มเรียบร้อย!
-รหัส Group ID ของกลุ่มนี้คือ:
-{group_id}"
+                        msg = (
+                            "✅ บอท BD Service Desk เข้าร่วมกลุ่มเรียบร้อย!\n"
+                            "รหัส Group ID ของกลุ่มนี้คือ:\n"
+                            f"{group_id}"
                         )
+                        send_line_reply(reply_token, msg)
                     elif event_type == 'message':
                         text = event.get('message', {}).get('text', '').strip().lower()
                         if text in ['groupid', 'id', 'เช็คไอดี']:
-                            send_line_reply(
-                                reply_token,
-                                f"📌 รหัส Group ID ของกลุ่มนี้คือ:
-{group_id}"
+                            msg = (
+                                "📌 รหัส Group ID ของกลุ่มนี้คือ:\n"
+                                f"{group_id}"
                             )
+                            send_line_reply(reply_token, msg)
         except Exception as e:
             print("LINE Webhook Error:", e)
     return HttpResponse("OK")
