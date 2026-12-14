@@ -1,93 +1,100 @@
 {% extends 'base.html' %}
-
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
-        <a href="/tickets/" class="btn btn-outline-secondary btn-sm me-2">← กลับหน้ารายการ</a>
-        <span class="h4 fw-bold align-middle mb-0">ใบแจ้งซ่อม #{{ ticket.id }}: {{ ticket.title }}</span>
+        <h4 class="fw-bold mb-1">
+            ใบแจ้งซ่อม #{{ ticket.id }}: {{ ticket.title }}
+        </h4>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            {% if ticket.service_type == 'IT' %}
+                <span class="badge bg-info text-dark">💻 งานซ่อม IT</span>
+            {% else %}
+                <span class="badge bg-warning text-dark">🏢 งานซ่อมอาคาร</span>
+            {% endif %}
+
+            <span class="badge {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status == 'IN_PROGRESS' %}bg-primary{% elif ticket.status == 'PENDING_PARTS' %}bg-warning text-dark{% elif ticket.status == 'RESOLVED' %}bg-success{% else %}bg-secondary{% endif %}">
+                สถานะ: {{ ticket.get_status_display }}
+            </span>
+
+            <span class="badge {% if ticket.priority == 'URGENT' or ticket.priority == 'HIGH' %}bg-danger{% elif ticket.priority == 'MEDIUM' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                ความเร่งด่วน: {{ ticket.get_priority_display }}
+            </span>
+        </div>
     </div>
-    <div>
-        <a href="/ticket/{{ ticket.id }}/print/" target="_blank" class="btn btn-dark btn-sm">🖨️ พิมพ์ใบแจ้งซ่อม (A4)</a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'ticket_print' ticket.id %}" target="_blank" class="btn btn-outline-dark btn-sm fw-bold">🖨️ พิมพ์ใบแจ้งซ่อม (A4)</a>
+        <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary btn-sm">← กลับหน้ารายการ</a>
     </div>
 </div>
 
+<!-- การ์ดรายละเอียดใบแจ้งซ่อม -->
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body">
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">สาขา / สถานที่ / บริเวณ</small>
-                <p class="fw-bold mb-0">
-                    {% if ticket.branch %}
-                        <span class="badge bg-primary me-1">{{ ticket.branch.code }}</span> {{ ticket.branch.name }} — 
-                    {% endif %}
-                    {{ ticket.location|default:"-" }}{% if ticket.area %} ({{ ticket.area }}){% endif %}
-                </p>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <div class="text-muted small">สาขา</div>
+                <div class="fw-bold">{% if ticket.branch %}{{ ticket.branch.code }} - {{ ticket.branch.name }}{% else %}-{% endif %}</div>
             </div>
-            <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">ประเภทงาน / หมวดหมู่</small>
-                <p class="fw-bold mb-0">
-                    {% if ticket.service_type == 'IT' %}แจ้งซ่อม IT{% else %}แจ้งซ่อมอาคาร{% endif %}
-                    {% if ticket.category %}({{ ticket.category.name }}){% endif %}
-                </p>
+            <div class="col-md-6">
+                <div class="text-muted small">หมวดหมู่ปัญหา</div>
+                <div class="fw-bold">{{ ticket.category.name|default:"-" }}</div>
             </div>
-            <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">สถานะปัจจุบัน</small>
-                <p class="mb-0">
-                    <span class="badge fs-6 {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status == 'IN_PROGRESS' %}bg-primary{% elif ticket.status == 'PENDING_PARTS' %}bg-warning text-dark{% elif ticket.status in 'RESOLVED,CLOSED' %}bg-success{% else %}bg-secondary{% endif %}">
-                        {{ ticket.get_status_display }}
-                    </span>
-                </p>
+            <div class="col-md-6">
+                <div class="text-muted small">สถานที่ / บริเวณที่เกิดเหตุ</div>
+                <div class="fw-bold">{{ ticket.location|default:"-" }}{% if ticket.area %} ({{ ticket.area }}){% endif %}</div>
             </div>
-            <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">ความเร่งด่วน / อุปกรณ์ที่เสีย</small>
-                <p class="fw-bold mb-0">{{ ticket.get_priority_display }} — {{ ticket.asset|default:"-" }}</p>
+            <div class="col-md-6">
+                <div class="text-muted small">รหัสครุภัณฑ์ / อุปกรณ์</div>
+                <div class="fw-bold">{{ ticket.asset|default:"-" }}</div>
             </div>
-            <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">ผู้แจ้งซ่อม / วันที่แจ้ง</small>
-                <p class="fw-bold mb-0">{{ ticket.requester.get_full_name|default:ticket.requester.username }} ({{ ticket.created_at|date:"d/m/Y H:i" }})</p>
+            <div class="col-md-6">
+                <div class="text-muted small">ผู้แจ้งซ่อม / วันที่แจ้ง</div>
+                <div class="fw-bold">{{ ticket.requester.get_full_name|default:ticket.requester.username }} ({{ ticket.created_at|date:"d/m/Y H:i" }})</div>
             </div>
-            <div class="col-md-6 mb-3">
-                <small class="text-muted d-block">ช่างผู้รับผิดชอบ</small>
-                <p class="fw-bold text-primary mb-0">
+            <div class="col-md-6">
+                <div class="text-muted small">ช่างผู้รับผิดชอบ</div>
+                <div class="fw-bold text-primary">
                     {% if ticket.assigned_to %}
                         {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
                     {% else %}
                         ยังไม่มีผู้รับงาน
                     {% endif %}
-                </p>
+                </div>
             </div>
         </div>
 
         <hr>
-        <small class="text-muted d-block mb-1">รายละเอียดอาการเสีย</small>
+        <div class="text-muted small mb-1">รายละเอียดอาการเสีย</div>
         <p class="mb-3">{{ ticket.description|linebreaksbr }}</p>
 
         {% if ticket.images.all %}
-        <small class="text-muted d-block mb-2">📷 รูปภาพประกอบ ({{ ticket.images.count }} รูป — คลิกที่รูปเพื่อขยายขนาดเต็ม)</small>
-        <div class="row g-3 mb-2">
-            {% for img in ticket.images.all %}
-            <div class="col-6 col-md-4 col-lg-3">
-                <a href="{{ img.image.url }}" target="_blank" class="text-decoration-none">
-                    <div class="border rounded p-1 bg-light shadow-sm h-100">
-                        <img src="{{ img.image.url }}" alt="รูปภาพประกอบที่ {{ forloop.counter }}" class="img-fluid rounded" style="height: 180px; width: 100%; object-fit: cover;">
-                        <div class="text-center small text-muted mt-1">รูปที่ {{ forloop.counter }}</div>
+        <div class="mt-3">
+            <div class="text-muted small fw-bold mb-2">📷 รูปภาพประกอบ ({{ ticket.images.count }} รูป — คลิกที่รูปเพื่อขยายขนาดเต็ม)</div>
+            <div class="row g-3">
+                {% for img in ticket.images.all %}
+                <div class="col-6 col-sm-4 col-md-3">
+                    <div class="border rounded p-1 bg-light text-center shadow-sm">
+                        <a href="{{ img.image.url }}" target="_blank">
+                            <img src="{{ img.image.url }}" alt="รูปที่ {{ forloop.counter }}" class="img-fluid rounded" style="height: 150px; width: 100%; object-fit: cover;">
+                        </a>
+                        <div class="small text-muted mt-1">รูปที่ {{ forloop.counter }}</div>
                     </div>
-                </a>
+                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
         </div>
         {% elif ticket.image %}
-        <small class="text-muted d-block mb-2">📷 รูปภาพประกอบ (คลิกที่รูปเพื่อขยายขนาดเต็ม)</small>
-        <div class="mb-2">
+        <div class="mt-3">
+            <div class="text-muted small fw-bold mb-2">📷 รูปภาพประกอบ</div>
             <a href="{{ ticket.image.url }}" target="_blank">
-                <img src="{{ ticket.image.url }}" alt="รูปภาพประกอบ" class="img-fluid rounded border" style="max-height: 360px;">
+                <img src="{{ ticket.image.url }}" alt="รูปประกอบ" class="img-fluid rounded border" style="max-height: 220px;">
             </a>
         </div>
         {% endif %}
     </div>
 </div>
 
-<!-- ประวัติการติดตามงาน + ฟอร์มดำเนินการและบันทึกข้อความด้านล่างสุด -->
+<!-- กล่องบันทึกการซ่อมและอัปเดตสถานะงานรวมในจุดเดียว -->
 <div class="card shadow-sm border-0 mb-5">
     <div class="card-header bg-light fw-bold">💬 บันทึกการซ่อม / ประวัติการติดตามงาน</div>
     <div class="card-body">
@@ -120,20 +127,17 @@
             <p class="text-muted small">ยังไม่มีบันทึกเพิ่มเติม</p>
         {% endfor %}
 
-        <!-- ฟอร์มรวมสำหรับบันทึกข้อความ + แนบรูป + เปลี่ยนสถานะงานในปุ่มเดียว -->
-        <form method="post" enctype="multipart/form-data" class="mt-3 p-3 bg-light rounded border" id="actionCommentForm">
+        <form method="post" enctype="multipart/form-data" class="mt-3 p-3 bg-light rounded border" id="commentForm">
             {% csrf_token %}
-            <input type="hidden" name="submit_action" value="1">
+            <input type="hidden" name="save_update" value="1">
 
             {% if user.is_staff %}
             <div class="mb-3 p-2 bg-white rounded border border-primary">
-                <label class="form-label fw-bold text-primary small mb-1">🔧 อัปเดตสถานะงาน (สำหรับเจ้าหน้าที่ / ช่างซ่อม):</label>
-                <select name="status" class="form-select form-select-sm fw-bold">
-                    <option value="OPEN" {% if ticket.status == 'OPEN' %}selected{% endif %}>📌 รอดำเนินการ</option>
-                    <option value="IN_PROGRESS" {% if ticket.status == 'IN_PROGRESS' %}selected{% endif %}>🔧 กำลังดำเนินการ</option>
-                    <option value="PENDING_PARTS" {% if ticket.status == 'PENDING_PARTS' %}selected{% endif %}>⏳ รออะไหล่ / ผู้รับเหมา</option>
-                    <option value="RESOLVED" {% if ticket.status == 'RESOLVED' %}selected{% endif %}>✅ ซ่อมเสร็จสิ้น</option>
-                    <option value="CLOSED" {% if ticket.status == 'CLOSED' %}selected{% endif %}>🏁 ปิดงาน</option>
+                <label for="statusSelect" class="form-label fw-bold text-primary small mb-1">🔧 อัปเดตสถานะงาน (สำหรับเจ้าหน้าที่ / ช่างซ่อม):</label>
+                <select name="status" id="statusSelect" class="form-select form-select-sm fw-bold">
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
                 </select>
             </div>
             {% endif %}
@@ -143,10 +147,10 @@
                     {% if user.is_staff %}
                         📝 บันทึกการดำเนินการ / ข้อความอัปเดต (ใส่หรือไม่ใส่ก็ได้หากเปลี่ยนเฉพาะสถานะ):
                     {% else %}
-                        📝 พิมพ์ข้อความเพิ่มเติมถึงช่าง:
+                        📝 พิมพ์ข้อความเพิ่มเติม / สอบถามความคืบหน้า:
                     {% endif %}
                 </label>
-                <textarea name="message" rows="3" class="form-control" placeholder="พิมพ์ข้อความหรือบันทึกการดำเนินการซ่อม..."></textarea>
+                {{ comment_form.message }}
             </div>
 
             <div class="mb-3">
@@ -159,11 +163,11 @@
                 <div class="row g-2 mt-1" id="commentPreviewContainer"></div>
             </div>
 
-            <button type="submit" class="btn btn-primary fw-bold w-100 py-2" id="submitActionBtn">
+            <button type="submit" class="btn btn-primary w-100 fw-bold" id="submitCommentBtn">
                 {% if user.is_staff %}
                     💾 บันทึกการอัปเดตสถานะและข้อความ
                 {% else %}
-                    📨 ส่งข้อความบันทึก
+                    💬 ส่งข้อความบันทึก
                 {% endif %}
             </button>
         </form>
@@ -177,8 +181,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const realInput = document.getElementById('realCommentImages');
     const preview = document.getElementById('commentPreviewContainer');
     const badge = document.getElementById('commentImgBadge');
-    const form = document.getElementById('actionCommentForm');
-    const submitBtn = document.getElementById('submitActionBtn');
+    const form = document.getElementById('commentForm');
+    const submitBtn = document.getElementById('submitCommentBtn');
 
     if (!addBtn) return;
 
