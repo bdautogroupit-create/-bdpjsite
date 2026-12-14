@@ -5,6 +5,7 @@ from django.conf.urls.static import static
 from tickets import views as ticket_views
 from accounts import views as account_views
 from django.http import HttpResponse
+from tickets.views import line_webhook  # <-- เพิ่ม import ด้านบน
 
 admin.site.site_header = "ระบบแจ้งซ่อมออนไลน์ (IT & Building Service Desk)"
 admin.site.site_title = "Service Desk Admin"
@@ -12,6 +13,7 @@ admin.site.index_title = "เมนูจัดการข้อมูลระ
 
 urlpatterns = [
     path('ping/', lambda request: HttpResponse('OK'), name='ping'), 
+    path('line/webhook/', line_webhook, name='line_webhook'),  # <-- เพิ่มบรรทัดนี้
     path('admin/', admin.site.urls),
     path('accounts/register/', account_views.register, name='register'),
     path('accounts/', include('django.contrib.auth.urls')),

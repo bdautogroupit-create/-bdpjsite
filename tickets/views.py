@@ -7,6 +7,10 @@ from .models import Ticket, TicketImage, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
 from django.core.paginator import Paginator
+import json
+from django.views.decorators.csrf import csrf_exempt
+from .line_notify import notify_new_ticket, send_line_reply
+
 
 
 
@@ -121,6 +125,7 @@ def ticket_create(request, service_type):
                     f.seek(0)
                     TicketImage.objects.create(ticket=ticket, image=f)
 
+            notify_new_ticket(ticket, request)  # <-- เพิ่มบรรทัดนี้
             return redirect('ticket_list_by_type', service_type=s_type)
     else:
         form = TicketForm(service_type=s_type)
@@ -242,3 +247,33 @@ def export_tickets_csv(request):
         ])
 
     return response
+
+@csrf_exempt
+def line_webhook(request):
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+            for event in body.get('events', []):
+                source = event.get('source', {})
+                reply_token = event.get('replyToken')
+                event_type = event.get('type')
+
+                if source.get('type') == 'group':
+                    group_id = source.get('groupId')
+                    print(f"=== LINE GROUP ID DETECTED: {group_id} ===")
+
+                    if event_type == 'join':
+                        send_line_reply(
+                            reply_token,
+                            f"✅ บอท BD Service Desk เข้าร่วมกลุ่มเรียบร้อย!\nรหัส Group ID ของกลุ่มนี้คือ:\n{group_id}"
+                        )
+                    elif event_type == 'message':
+                        text = event.get('message', {}).get('text', '').strip().lower()
+                        if text in ['groupid', 'id', 'เช็คไอดี']:
+                            send_line_reply(
+                                reply_token,
+                                f"📌 รหัส Group ID ของกลุ่มนี้คือ:\n{group_id}"
+                            )
+        except Exception as e:
+            print("LINE Webhook Error:", e)
+    return HttpResponse("OK")
