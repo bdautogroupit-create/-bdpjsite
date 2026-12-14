@@ -12,6 +12,7 @@ STATUS_THEME = {
     'CLOSED': ('🏁', '#374151'),         # เทาเข้ม (ปิดงาน)
 }
 
+
 def send_line_push(target_id, message_text):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
     if not token or not target_id:
@@ -36,6 +37,7 @@ def send_line_push(target_id, message_text):
     except Exception as e:
         print("LINE Push Error:", e)
         return False
+
 
 def send_line_flex(target_id, alt_text, flex_contents):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
@@ -65,6 +67,7 @@ def send_line_flex(target_id, alt_text, flex_contents):
         print("LINE Flex Exception:", e)
         return False
 
+
 def send_line_reply(reply_token, message_text):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
     if not token or not reply_token:
@@ -89,6 +92,7 @@ def send_line_reply(reply_token, message_text):
     except Exception as e:
         print("LINE Reply Error:", e)
         return False
+
 
 def _make_info_row(label, value, value_color="#111827", value_weight="bold"):
     return {
@@ -115,16 +119,19 @@ def _make_info_row(label, value, value_color="#111827", value_weight="bold"):
         ]
     }
 
+
 def _get_group_and_type(ticket):
     if ticket.service_type == 'IT':
         return os.environ.get("LINE_GROUP_ID_IT", ""), "💻 งานซ่อม IT", "#1e3a5f"
     return os.environ.get("LINE_GROUP_ID_BUILDING", ""), "🏢 งานซ่อมอาคาร", "#b45309"
+
 
 def _get_detail_url(ticket, request=None):
     base_url = "https://" + "bdpjsite.onrender.com"
     if request:
         base_url = f"{request.scheme}://{request.get_host()}"
     return f"{base_url}/ticket/{ticket.id}/"
+
 
 def notify_new_ticket(ticket, request=None):
     group_id, type_label, header_color = _get_group_and_type(ticket)
@@ -242,6 +249,7 @@ def notify_new_ticket(ticket, request=None):
     alt_text = f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}: {ticket.title} ({branch_text})"
     return send_line_flex(group_id, alt_text, flex_contents)
 
+
 def notify_ticket_status_update(ticket, old_status_display, updated_by, request=None):
     group_id, type_label, _ = _get_group_and_type(ticket)
     if not group_id:
@@ -335,23 +343,67 @@ def notify_ticket_status_update(ticket, old_status_display, updated_by, request=
     alt_text = f"{icon} อัปเดตงาน #{ticket.id}: {new_status_display} ({ticket.title})"
     return send_line_flex(group_id, alt_text, flex_contents)
 
-def notify_new_comment(ticket, comment, image_count=0, request=None):
+
+def notify_new_comment(ticket, comment, image_count=0, request=None, old_status_display=None):
     group_id, type_label, _ = _get_group_and_type(ticket)
     if not group_id:
         return False
 
-    _, card_color = STATUS_THEME.get(ticket.status, ('💬', '#0f766e'))
+    icon, card_color = STATUS_THEME.get(ticket.status, ('💬', '#0f766e'))
+    new_status_display = ticket.get_status_display()
     branch_text = f"{ticket.branch.code} - {ticket.branch.name}" if ticket.branch else "-"
     author_name = f"{comment.author.first_name} {comment.author.last_name}".strip() or comment.author.username
     role_tag = " (เจ้าหน้าที่/ช่าง)" if comment.author.is_staff else ""
     detail_url = _get_detail_url(ticket, request)
 
+    header_contents = [
+        {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "contents": [
+                {
+                    "type": "text",
+                    "text": f"{icon} อัปเดตงาน #{ticket.id}" if old_status_display else f"💬 บันทึกใหม่ #{ticket.id}",
+                    "color": "#ffffff",
+                    "weight": "bold",
+                    "size": "md",
+                    "flex": 7
+                },
+                {
+                    "type": "text",
+                    "text": type_label,
+                    "color": "#f3f4f6",
+                    "size": "xs",
+                    "align": "end",
+                    "flex": 5
+                }
+            ]
+        }
+    ]
+
+    if old_status_display:
+        header_contents.append({
+            "type": "text",
+            "text": new_status_display,
+            "color": "#ffffff",
+            "weight": "bold",
+            "size": "lg",
+            "margin": "sm"
+        })
+
     body_contents = [
         _make_info_row("หัวข้อปัญหา:", ticket.title),
         _make_info_row("สาขา:", branch_text),
-        _make_info_row("สถานะปัจจุบัน:", ticket.get_status_display(), value_color=card_color),
-        _make_info_row("ผู้บันทึก:", f"{author_name}{role_tag}"),
     ]
+
+    if old_status_display:
+        body_contents.append(_make_info_row("สถานะ:", f"{old_status_display} ➡️ {new_status_display}", value_color=card_color))
+    else:
+        body_contents.append(_make_info_row("สถานะปัจจุบัน:", new_status_display, value_color=card_color))
+
+    body_contents.append(_make_info_row("ผู้บันทึก:", f"{author_name}{role_tag}"))
+
     if image_count > 0:
         body_contents.append(_make_info_row("รูปแนบเพิ่ม:", f"{image_count} รูป", value_color="#2563eb"))
 
@@ -384,31 +436,7 @@ def notify_new_comment(ticket, comment, image_count=0, request=None):
             "layout": "vertical",
             "backgroundColor": card_color,
             "paddingAll": "16px",
-            "contents": [
-                {
-                    "type": "box",
-                    "layout": "horizontal",
-                    "alignItems": "center",
-                    "contents": [
-                        {
-                            "type": "text",
-                            "text": f"💬 บันทึกใหม่ #{ticket.id}",
-                            "color": "#ffffff",
-                            "weight": "bold",
-                            "size": "md",
-                            "flex": 7
-                        },
-                        {
-                            "type": "text",
-                            "text": type_label,
-                            "color": "#f3f4f6",
-                            "size": "xs",
-                            "align": "end",
-                            "flex": 5
-                        }
-                    ]
-                }
-            ]
+            "contents": header_contents
         },
         "body": {
             "type": "box",
@@ -437,5 +465,5 @@ def notify_new_comment(ticket, comment, image_count=0, request=None):
         }
     }
 
-    alt_text = f"💬 บันทึกใหม่ในใบงาน #{ticket.id} โดย {author_name}: {comment.message[:40]}"
+    alt_text = f"{icon} อัปเดตใบงาน #{ticket.id} ({new_status_display}) โดย {author_name}"
     return send_line_flex(group_id, alt_text, flex_contents)
