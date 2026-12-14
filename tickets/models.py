@@ -32,6 +32,7 @@ class Ticket(models.Model):
     STATUS_CHOICES = [
         ('OPEN', 'รอดำเนินการ'),
         ('IN_PROGRESS', 'กำลังดำเนินการ'),
+        ('PENDING_PARTS', 'รออะไหล่ / ผู้รับเหมา'),
         ('RESOLVED', 'ซ่อมเสร็จแล้ว'),
         ('CLOSED', 'ปิดงาน'),
     ]
