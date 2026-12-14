@@ -54,14 +54,19 @@ def send_line_reply(reply_token, message_text):
         print("LINE Reply Error:", e)
         return False
 
-def notify_new_ticket(ticket, request=None):
+def _get_group_and_label(ticket):
     if ticket.service_type == 'IT':
-        group_id = os.environ.get("LINE_GROUP_ID_IT", "")
-        type_label = "💻 แจ้งซ่อม IT"
-    else:
-        group_id = os.environ.get("LINE_GROUP_ID_BUILDING", "")
-        type_label = "🏢 แจ้งซ่อมอาคาร"
+        return os.environ.get("LINE_GROUP_ID_IT", ""), "💻 แจ้งซ่อม IT"
+    return os.environ.get("LINE_GROUP_ID_BUILDING", ""), "🏢 แจ้งซ่อมอาคาร"
 
+def _get_detail_url(ticket, request=None):
+    base_url = "https://" + "bdpjsite.onrender.com"
+    if request:
+        base_url = f"{request.scheme}://{request.get_host()}"
+    return f"{base_url}/ticket/{ticket.id}/"
+
+def notify_new_ticket(ticket, request=None):
+    group_id, type_label = _get_group_and_label(ticket)
     if not group_id:
         return False
 
@@ -72,11 +77,7 @@ def notify_new_ticket(ticket, request=None):
     asset_text = str(ticket.asset) if ticket.asset else "-"
     requester_name = f"{ticket.requester.first_name} {ticket.requester.last_name}".strip() or ticket.requester.username
     img_count = ticket.images.count()
-
-    base_url = "https://" + "bdpjsite.onrender.com"
-    if request:
-        base_url = f"{request.scheme}://{request.get_host()}"
-    detail_url = f"{base_url}/ticket/{ticket.id}/"
+    detail_url = _get_detail_url(ticket, request)
 
     msg = (
         f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}\n"
@@ -96,14 +97,8 @@ def notify_new_ticket(ticket, request=None):
     )
     return send_line_push(group_id, msg)
 
-def notify_ticket_status_update(ticket, updated_by, old_status_display=None, request=None):
-    if ticket.service_type == 'IT':
-        group_id = os.environ.get("LINE_GROUP_ID_IT", "")
-        type_label = "💻 งานซ่อม IT"
-    else:
-        group_id = os.environ.get("LINE_GROUP_ID_BUILDING", "")
-        type_label = "🏢 งานซ่อมอาคาร"
-
+def notify_ticket_status_update(ticket, old_status_display, updated_by, request=None):
+    group_id, type_label = _get_group_and_label(ticket)
     if not group_id:
         return False
 
@@ -114,31 +109,48 @@ def notify_ticket_status_update(ticket, updated_by, old_status_display=None, req
         'RESOLVED': '✅',
         'CLOSED': '🏁',
     }
-    icon = status_icons.get(ticket.status, '📌')
+    icon = status_icons.get(ticket.status, '🔄')
     new_status_display = ticket.get_status_display()
-
     branch_text = f"{ticket.branch.code} - {ticket.branch.name}" if ticket.branch else "-"
     location_text = str(ticket.location) if ticket.location else "-"
-    area_text = f" ({ticket.area})" if ticket.area else ""
+    if ticket.area:
+        location_text += f" ({ticket.area})"
     tech_name = f"{updated_by.first_name} {updated_by.last_name}".strip() or updated_by.username
-
-    base_url = "https://" + "bdpjsite.onrender.com"
-    if request:
-        base_url = f"{request.scheme}://{request.get_host()}"
-    detail_url = f"{base_url}/ticket/{ticket.id}/"
-
-    status_line = f"{icon} สถานะใหม่: {new_status_display}"
-    if old_status_display and old_status_display != new_status_display:
-        status_line = f"{icon} สถานะ: {old_status_display} ➡️ {new_status_display}"
+    detail_url = _get_detail_url(ticket, request)
 
     msg = (
-        f"📢 อัปเดตสถานะใบแจ้งซ่อม #{ticket.id}\n"
-        f"{status_line}\n"
+        f"{icon} อัปเดตสถานะใบงาน #{ticket.id}\n"
         f"ประเภท: {type_label}\n"
         f"สาขา: {branch_text}\n"
         f"หัวข้อ: {ticket.title}\n"
-        f"สถานที่: {location_text}{area_text}\n"
+        f"สถานที่: {location_text}\n"
+        f"สถานะ: {old_status_display} ➡️ {new_status_display}\n"
         f"ผู้ดำเนินการ: {tech_name}\n"
+        f"------------------\n"
+        f"🔗 เปิดดูใบงาน:\n{detail_url}"
+    )
+    return send_line_push(group_id, msg)
+
+def notify_new_comment(ticket, comment, image_count=0, request=None):
+    group_id, type_label = _get_group_and_label(ticket)
+    if not group_id:
+        return False
+
+    branch_text = f"{ticket.branch.code} - {ticket.branch.name}" if ticket.branch else "-"
+    author_name = f"{comment.author.first_name} {comment.author.last_name}".strip() or comment.author.username
+    role_tag = " (เจ้าหน้าที่/ช่าง)" if comment.author.is_staff else ""
+    detail_url = _get_detail_url(ticket, request)
+
+    img_line = f"รูปแนบเพิ่ม: {image_count} รูป\n" if image_count > 0 else ""
+
+    msg = (
+        f"💬 บันทึก/ข้อความใหม่ในใบงาน #{ticket.id}\n"
+        f"ประเภท: {type_label}\n"
+        f"สาขา: {branch_text}\n"
+        f"หัวข้อ: {ticket.title}\n"
+        f"ผู้บันทึก: {author_name}{role_tag}\n"
+        f"{img_line}"
+        f"ข้อความ: {comment.message}\n"
         f"------------------\n"
         f"🔗 เปิดดูใบงาน:\n{detail_url}"
     )

@@ -8,7 +8,12 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from .models import Ticket, TicketImage, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
-from .line_notify import notify_new_ticket, notify_ticket_status_update, send_line_reply
+from .line_notify import (
+    notify_new_ticket,
+    notify_ticket_status_update,
+    notify_new_comment,
+    send_line_reply,
+)
 from assets.models import Branch
 
 def _get_filtered_tickets(user):
@@ -144,10 +149,7 @@ def ticket_detail(request, pk):
                 if not ticket.assigned_to:
                     ticket.assigned_to = request.user
                 ticket.save()
-                notify_ticket_status_update(ticket, request.user, old_status_display, request)
-            elif new_status and not ticket.assigned_to:
-                ticket.assigned_to = request.user
-                ticket.save()
+                notify_ticket_status_update(ticket, old_status_display, request.user, request)
             return redirect('ticket_detail', pk=ticket.pk)
 
         elif 'add_comment' in request.POST:
@@ -159,11 +161,14 @@ def ticket_detail(request, pk):
                 comment.author = request.user
                 comment.save()
 
+                saved_img_count = 0
                 for f in comment_files[:3]:
                     if f.size > 0:
                         f.seek(0)
                         TicketCommentImage.objects.create(comment=comment, image=f)
+                        saved_img_count += 1
 
+                notify_new_comment(ticket, comment, saved_img_count, request)
                 return redirect('ticket_detail', pk=ticket.pk)
 
     comments = ticket.comments.all()
