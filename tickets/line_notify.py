@@ -290,3 +290,152 @@ def notify_ticket_status_update(ticket, old_status_display, updated_by, request=
                 },
                 {
                     "type": "text",
+                    "text": new_status_display,
+                    "color": "#ffffff",
+                    "weight": "bold",
+                    "size": "xl",
+                    "margin": "sm"
+                }
+            ]
+        },
+        "body": {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "sm",
+            "paddingAll": "16px",
+            "contents": [
+                _make_info_row("หัวข้อปัญหา:", ticket.title),
+                _make_info_row("สาขา:", branch_text),
+                _make_info_row("สถานที่:", location_text),
+                _make_info_row("สถานะเดิม:", old_status_display, value_color="#6b7280", value_weight="regular"),
+                _make_info_row("สถานะใหม่:", new_status_display, value_color=card_color),
+                _make_info_row("ผู้ดำเนินการ:", actor_name),
+            ]
+        },
+        "footer": {
+            "type": "box",
+            "layout": "vertical",
+            "paddingAll": "12px",
+            "contents": [
+                {
+                    "type": "button",
+                    "style": "primary",
+                    "color": card_color,
+                    "height": "md",
+                    "action": {
+                        "type": "uri",
+                        "label": "📋 เปิดดูรายละเอียดใบงาน",
+                        "uri": detail_url
+                    }
+                }
+            ]
+        }
+    }
+
+    alt_text = f"{icon} อัปเดตงาน #{ticket.id}: {new_status_display} ({ticket.title})"
+    return send_line_flex(group_id, alt_text, flex_contents)
+
+def notify_new_comment(ticket, comment, image_count=0, request=None):
+    group_id, type_label, _ = _get_group_and_type(ticket)
+    if not group_id:
+        return False
+
+    _, card_color = STATUS_THEME.get(ticket.status, ('💬', '#0f766e'))
+    branch_text = f"{ticket.branch.code} - {ticket.branch.name}" if ticket.branch else "-"
+    author_name = f"{comment.author.first_name} {comment.author.last_name}".strip() or comment.author.username
+    role_tag = " (เจ้าหน้าที่/ช่าง)" if comment.author.is_staff else ""
+    detail_url = _get_detail_url(ticket, request)
+
+    body_contents = [
+        _make_info_row("หัวข้อปัญหา:", ticket.title),
+        _make_info_row("สาขา:", branch_text),
+        _make_info_row("สถานะปัจจุบัน:", ticket.get_status_display(), value_color=card_color),
+        _make_info_row("ผู้บันทึก:", f"{author_name}{role_tag}"),
+    ]
+    if image_count > 0:
+        body_contents.append(_make_info_row("รูปแนบเพิ่ม:", f"{image_count} รูป", value_color="#2563eb"))
+
+    body_contents.extend([
+        {
+            "type": "separator",
+            "margin": "md"
+        },
+        {
+            "type": "text",
+            "text": "ข้อความบันทึก:",
+            "color": "#6b7280",
+            "size": "xs",
+            "margin": "md"
+        },
+        {
+            "type": "text",
+            "text": comment.message or "-",
+            "color": "#1f2937",
+            "size": "sm",
+            "wrap": True
+        }
+    ])
+
+    flex_contents = {
+        "type": "bubble",
+        "size": "mega",
+        "header": {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": card_color,
+            "paddingAll": "16px",
+            "contents": [
+                {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "alignItems": "center",
+                    "contents": [
+                        {
+                            "type": "text",
+                            "text": f"💬 บันทึกใหม่ #{ticket.id}",
+                            "color": "#ffffff",
+                            "weight": "bold",
+                            "size": "md",
+                            "flex": 7
+                        },
+                        {
+                            "type": "text",
+                            "text": type_label,
+                            "color": "#f3f4f6",
+                            "size": "xs",
+                            "align": "end",
+                            "flex": 5
+                        }
+                    ]
+                }
+            ]
+        },
+        "body": {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "sm",
+            "paddingAll": "16px",
+            "contents": body_contents
+        },
+        "footer": {
+            "type": "box",
+            "layout": "vertical",
+            "paddingAll": "12px",
+            "contents": [
+                {
+                    "type": "button",
+                    "style": "primary",
+                    "color": card_color,
+                    "height": "md",
+                    "action": {
+                        "type": "uri",
+                        "label": "💬 เปิดดูบันทึก / รูปภาพ",
+                        "uri": detail_url
+                    }
+                }
+            ]
+        }
+    }
+
+    alt_text = f"💬 บันทึกใหม่ในใบงาน #{ticket.id} โดย {author_name}: {comment.message[:40]}"
+    return send_line_flex(group_id, alt_text, flex_contents)
