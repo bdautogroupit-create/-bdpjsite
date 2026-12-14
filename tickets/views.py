@@ -115,19 +115,26 @@ def ticket_list(request, service_type=None):
 @login_required
 def ticket_create(request, service_type=None):
     s_type = service_type if service_type in ['IT', 'BUILDING'] else 'IT'
+    form_title = "💻 แบบฟอร์มแจ้งซ่อมอุปกรณ์ IT / คอมพิวเตอร์" if s_type == 'IT' else "🏢 แบบฟอร์มแจ้งซ่อมอาคารและสถานที่"
+
     if request.method == 'POST':
         form = TicketForm(request.POST, request.FILES, service_type=s_type)
-        files = request.FILES.getlist('images')
+        valid_files = [f for f in request.FILES.getlist('images') if f.size > 0]
+
+        if len(valid_files) < 1:
+            form.add_error(None, "กรุณาแนบรูปภาพประกอบอย่างน้อย 1 รูป (สูงสุด 5 รูป)")
+        elif len(valid_files) > 5:
+            form.add_error(None, "แนบรูปภาพได้สูงสุดไม่เกิน 5 รูปครับ")
+
         if form.is_valid():
             ticket = form.save(commit=False)
             ticket.service_type = s_type
             ticket.requester = request.user
             ticket.save()
 
-            for f in files[:5]:
-                if f.size > 0:
-                    f.seek(0)
-                    TicketImage.objects.create(ticket=ticket, image=f)
+            for f in valid_files[:5]:
+                f.seek(0)
+                TicketImage.objects.create(ticket=ticket, image=f)
 
             notify_new_ticket(ticket, request)
             return redirect('ticket_list_by_type', service_type=s_type)
@@ -140,6 +147,7 @@ def ticket_create(request, service_type=None):
     return render(request, 'tickets/ticket_form.html', {
         'form': form,
         'service_type': s_type,
+        'form_title': form_title,
     })
 
 
@@ -155,7 +163,6 @@ def ticket_detail(request, pk):
         old_status_display = ticket.get_status_display()
         status_changed = False
 
-        # 1. อัปเดตสถานะงาน (เฉพาะเจ้าหน้าที่/ช่าง)
         if request.user.is_staff:
             new_status = request.POST.get('status', '').strip()
             valid_statuses = dict(Ticket.STATUS_CHOICES)
@@ -166,7 +173,6 @@ def ticket_detail(request, pk):
                 ticket.save()
                 status_changed = True
 
-        # 2. บันทึกข้อความคอมเมนต์และรูปภาพประกอบ
         message_text = request.POST.get('message', '').strip()
         comment_files = [f for f in request.FILES.getlist('comment_images') if f.size > 0]
         saved_comment = None
@@ -183,7 +189,6 @@ def ticket_detail(request, pk):
                 TicketCommentImage.objects.create(comment=saved_comment, image=f)
                 saved_img_count += 1
 
-        # 3. ส่งแจ้งเตือน LINE ในการ์ดเดียวหากมีการเปลี่ยนสถานะหรือมีคอมเมนต์ใหม่
         if status_changed or saved_comment:
             notify_ticket_update(
                 ticket,
@@ -226,8 +231,8 @@ def export_tickets_csv(request):
 
     if month_str:
         try:
-            year, month = map(int, month_str.split('-'))
-            tickets = tickets.filter(created_at__year=year, created_at__month=month)
+            year_val, month_val = map(int, month_str.split('-'))
+            tickets = tickets.filter(created_at__year=year_val, created_at__month=month_val)
         except ValueError:
             pass
 
@@ -242,9 +247,10 @@ def export_tickets_csv(request):
 
     writer = csv.writer(response)
     writer.writerow([
-        'เลขที่ใบงาน', 'วันที่แจ้ง', 'สาขา', 'ประเภทงาน', 'หมวดหมู่',
-        'หัวข้อปัญหา', 'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ', 'อุปกรณ์',
-        'ความเร่งด่วน', 'สถานะ', 'ผู้แจ้งซ่อม', 'ผู้รับผิดชอบ'
+        'เลขที่ใบงาน', 'ประเภทงาน', 'สาขา', 'หมวดหมู่', 'หัวข้อปัญหา',
+        'รายละเอียดอาการเสีย', 'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ',
+        'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะ', 'ผู้แจ้งซ่อม',
+        'ผู้รับผิดชอบ', 'จำนวนรูปประกอบ', 'วันที่แจ้งซ่อม'
     ])
 
     for t in tickets:
@@ -252,11 +258,11 @@ def export_tickets_csv(request):
         assigned_name = (f"{t.assigned_to.first_name} {t.assigned_to.last_name}".strip() or t.assigned_to.username) if t.assigned_to else "-"
         writer.writerow([
             f"#{t.id}",
-            t.created_at.strftime('%Y-%m-%d %H:%M'),
-            f"{t.branch.code} - {t.branch.name}" if t.branch else "-",
             t.get_service_type_display(),
+            f"{t.branch.code} - {t.branch.name}" if t.branch else "-",
             t.category.name if t.category else "-",
             t.title,
+            t.description,
             str(t.location) if t.location else "-",
             str(t.area) if t.area else "-",
             str(t.asset) if t.asset else "-",
@@ -264,6 +270,8 @@ def export_tickets_csv(request):
             t.get_status_display(),
             requester_name,
             assigned_name,
+            t.images.count(),
+            t.created_at.strftime('%d/%m/%Y %H:%M'),
         ])
 
     return response
