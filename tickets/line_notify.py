@@ -23,12 +23,7 @@ def send_line_push(target_id, message_text):
     }
     payload = {
         "to": target_id.strip(),
-        "messages": [
-            {
-                "type": "text",
-                "text": message_text
-            }
-        ]
+        "messages": [{"type": "text", "text": message_text}]
     }
     try:
         res = requests.post(LINE_PUSH_URL, headers=headers, json=payload, timeout=10)
@@ -48,13 +43,7 @@ def send_line_flex(target_id, alt_text, flex_contents):
     }
     payload = {
         "to": target_id.strip(),
-        "messages": [
-            {
-                "type": "flex",
-                "altText": alt_text,
-                "contents": flex_contents
-            }
-        ]
+        "messages": [{"type": "flex", "altText": alt_text, "contents": flex_contents}]
     }
     try:
         res = requests.post(LINE_PUSH_URL, headers=headers, json=payload, timeout=10)
@@ -76,12 +65,7 @@ def send_line_reply(reply_token, message_text):
     }
     payload = {
         "replyToken": reply_token,
-        "messages": [
-            {
-                "type": "text",
-                "text": message_text
-            }
-        ]
+        "messages": [{"type": "text", "text": message_text}]
     }
     try:
         res = requests.post(LINE_REPLY_URL, headers=headers, json=payload, timeout=10)
@@ -96,29 +80,14 @@ def _make_info_row(label, value, value_color="#111827", value_weight="bold"):
         "layout": "baseline",
         "spacing": "sm",
         "contents": [
-            {
-                "type": "text",
-                "text": label,
-                "color": "#6b7280",
-                "size": "xs",
-                "flex": 3
-            },
-            {
-                "type": "text",
-                "text": str(value) if value else "-",
-                "wrap": True,
-                "color": value_color,
-                "size": "xs",
-                "weight": value_weight,
-                "flex": 7
-            }
+            {"type": "text", "text": label, "color": "#6b7280", "size": "xs", "flex": 3},
+            {"type": "text", "text": str(value) if value else "-", "wrap": True, "color": value_color, "size": "xs", "weight": value_weight, "flex": 7}
         ]
     }
 
-def _get_group_and_type(ticket):
-    if ticket.service_type == 'IT':
-        return os.environ.get("LINE_GROUP_ID_IT", ""), "💻 งานซ่อม IT", "#1e3a5f"
-    return os.environ.get("LINE_GROUP_ID_BUILDING", ""), "🏢 งานซ่อมอาคาร", "#b45309"
+def _get_building_group():
+    group_id = os.environ.get("LINE_GROUP_ID_BUILDING", "").strip()
+    return group_id, "🏢 แจ้งซ่อมอาคาร", "#b45309"
 
 def _get_detail_url(ticket, request=None):
     base_url = "https://" + "bdpjsite.onrender.com"
@@ -127,7 +96,7 @@ def _get_detail_url(ticket, request=None):
     return f"{base_url}/ticket/{ticket.id}/"
 
 def notify_new_ticket(ticket, request=None):
-    group_id, type_label, header_color = _get_group_and_type(ticket)
+    group_id, type_label, header_color = _get_building_group()
     if not group_id:
         return False
 
@@ -135,11 +104,9 @@ def notify_new_ticket(ticket, request=None):
     category_text = ticket.category.name if ticket.category else "-"
     location_text = str(ticket.location) if ticket.location else "-"
     area_text = str(ticket.area) if ticket.area else "-"
-    asset_text = str(ticket.asset) if ticket.asset else "-"
     requester_name = f"{ticket.requester.first_name} {ticket.requester.last_name}".strip() or ticket.requester.username
     img_count = ticket.images.count()
     detail_url = _get_detail_url(ticket, request)
-
     priority_color = "#dc2626" if ticket.priority in ['URGENT', 'HIGH'] else "#111827"
 
     flex_contents = {
@@ -156,33 +123,11 @@ def notify_new_ticket(ticket, request=None):
                     "layout": "horizontal",
                     "alignItems": "center",
                     "contents": [
-                        {
-                            "type": "text",
-                            "text": f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}",
-                            "color": "#ffffff",
-                            "weight": "bold",
-                            "size": "md",
-                            "flex": 7
-                        },
-                        {
-                            "type": "text",
-                            "text": type_label,
-                            "color": "#e5e7eb",
-                            "size": "xs",
-                            "align": "end",
-                            "flex": 5
-                        }
+                        {"type": "text", "text": f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}", "color": "#ffffff", "weight": "bold", "size": "md", "flex": 7},
+                        {"type": "text", "text": type_label, "color": "#fef3c7", "size": "xs", "align": "end", "flex": 5}
                     ]
                 },
-                {
-                    "type": "text",
-                    "text": ticket.title,
-                    "color": "#ffffff",
-                    "weight": "bold",
-                    "size": "lg",
-                    "wrap": True,
-                    "margin": "sm"
-                }
+                {"type": "text", "text": ticket.title, "color": "#ffffff", "weight": "bold", "size": "lg", "wrap": True, "margin": "sm"}
             ]
         },
         "body": {
@@ -195,28 +140,12 @@ def notify_new_ticket(ticket, request=None):
                 _make_info_row("หมวดหมู่:", category_text),
                 _make_info_row("สถานที่:", location_text),
                 _make_info_row("บริเวณ:", area_text),
-                _make_info_row("อุปกรณ์:", asset_text),
                 _make_info_row("ความเร่งด่วน:", ticket.get_priority_display(), value_color=priority_color),
                 _make_info_row("ผู้แจ้งซ่อม:", requester_name),
                 _make_info_row("รูปประกอบ:", f"{img_count} รูป"),
-                {
-                    "type": "separator",
-                    "margin": "md"
-                },
-                {
-                    "type": "text",
-                    "text": "รายละเอียดอาการเสีย:",
-                    "color": "#6b7280",
-                    "size": "xs",
-                    "margin": "md"
-                },
-                {
-                    "type": "text",
-                    "text": ticket.description or "-",
-                    "color": "#1f2937",
-                    "size": "sm",
-                    "wrap": True
-                }
+                {"type": "separator", "margin": "md"},
+                {"type": "text", "text": "รายละเอียดอาการเสีย:", "color": "#6b7280", "size": "xs", "margin": "md"},
+                {"type": "text", "text": ticket.description or "-", "color": "#1f2937", "size": "sm", "wrap": True}
             ]
         },
         "footer": {
@@ -229,21 +158,16 @@ def notify_new_ticket(ticket, request=None):
                     "style": "primary",
                     "color": header_color,
                     "height": "md",
-                    "action": {
-                        "type": "uri",
-                        "label": "🔍 เปิดดูใบงาน / รูปภาพ",
-                        "uri": detail_url
-                    }
+                    "action": {"type": "uri", "label": "🔍 เปิดดูใบงาน / รูปภาพ", "uri": detail_url}
                 }
             ]
         }
     }
-
-    alt_text = f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}: {ticket.title} ({branch_text})"
+    alt_text = f"🔔 ใบแจ้งซ่อมอาคารใหม่ #{ticket.id}: {ticket.title} ({branch_text})"
     return send_line_flex(group_id, alt_text, flex_contents)
 
 def notify_ticket_update(ticket, status_changed=False, old_status_display="", comment=None, image_count=0, actor=None, updated_by=None, request=None):
-    group_id, type_label, _ = _get_group_and_type(ticket)
+    group_id, type_label, _ = _get_building_group()
     if not group_id:
         return False
 
@@ -267,49 +191,25 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
         role_tag = ""
 
     header_title = f"{icon} อัปเดตงาน #{ticket.id}" if status_changed else f"💬 บันทึกใหม่ #{ticket.id}"
-
     header_contents = [
         {
             "type": "box",
             "layout": "horizontal",
             "alignItems": "center",
             "contents": [
-                {
-                    "type": "text",
-                    "text": header_title,
-                    "color": "#ffffff",
-                    "weight": "bold",
-                    "size": "md",
-                    "flex": 7
-                },
-                {
-                    "type": "text",
-                    "text": type_label,
-                    "color": "#f3f4f6",
-                    "size": "xs",
-                    "align": "end",
-                    "flex": 5
-                }
+                {"type": "text", "text": header_title, "color": "#ffffff", "weight": "bold", "size": "md", "flex": 7},
+                {"type": "text", "text": type_label, "color": "#f3f4f6", "size": "xs", "align": "end", "flex": 5}
             ]
         }
     ]
-
     if status_changed:
-        header_contents.append({
-            "type": "text",
-            "text": new_status_display,
-            "color": "#ffffff",
-            "weight": "bold",
-            "size": "xl",
-            "margin": "sm"
-        })
+        header_contents.append({"type": "text", "text": new_status_display, "color": "#ffffff", "weight": "bold", "size": "xl", "margin": "sm"})
 
     body_contents = [
         _make_info_row("หัวข้อปัญหา:", ticket.title),
         _make_info_row("สาขา:", branch_text),
         _make_info_row("สถานที่:", location_text),
     ]
-
     if status_changed:
         body_contents.append(_make_info_row("สถานะเดิม:", old_status_display, value_color="#6b7280", value_weight="regular"))
         body_contents.append(_make_info_row("สถานะใหม่:", new_status_display, value_color=card_color))
@@ -317,49 +217,21 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
         body_contents.append(_make_info_row("สถานะปัจจุบัน:", new_status_display, value_color=card_color))
 
     body_contents.append(_make_info_row("ผู้ดำเนินการ:", f"{actor_name}{role_tag}"))
-
     if image_count > 0:
         body_contents.append(_make_info_row("รูปแนบเพิ่ม:", f"{image_count} รูป", value_color="#2563eb"))
 
     if comment and comment.message:
         body_contents.extend([
-            {
-                "type": "separator",
-                "margin": "md"
-            },
-            {
-                "type": "text",
-                "text": "ข้อความบันทึก:",
-                "color": "#6b7280",
-                "size": "xs",
-                "margin": "md"
-            },
-            {
-                "type": "text",
-                "text": comment.message,
-                "color": "#1f2937",
-                "size": "sm",
-                "wrap": True
-            }
+            {"type": "separator", "margin": "md"},
+            {"type": "text", "text": "ข้อความบันทึก:", "color": "#6b7280", "size": "xs", "margin": "md"},
+            {"type": "text", "text": comment.message, "color": "#1f2937", "size": "sm", "wrap": True}
         ])
 
     flex_contents = {
         "type": "bubble",
         "size": "mega",
-        "header": {
-            "type": "box",
-            "layout": "vertical",
-            "backgroundColor": card_color,
-            "paddingAll": "16px",
-            "contents": header_contents
-        },
-        "body": {
-            "type": "box",
-            "layout": "vertical",
-            "spacing": "sm",
-            "paddingAll": "16px",
-            "contents": body_contents
-        },
+        "header": {"type": "box", "layout": "vertical", "backgroundColor": card_color, "paddingAll": "16px", "contents": header_contents},
+        "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "16px", "contents": body_contents},
         "footer": {
             "type": "box",
             "layout": "vertical",
@@ -370,15 +242,10 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
                     "style": "primary",
                     "color": card_color,
                     "height": "md",
-                    "action": {
-                        "type": "uri",
-                        "label": "📋 เปิดดูใบงาน / รูปภาพ",
-                        "uri": detail_url
-                    }
+                    "action": {"type": "uri", "label": "📋 เปิดดูใบงาน / รูปภาพ", "uri": detail_url}
                 }
             ]
         }
     }
-
     alt_text = f"{header_title}: {new_status_display} ({ticket.title})"
     return send_line_flex(group_id, alt_text, flex_contents)

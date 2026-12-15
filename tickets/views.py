@@ -13,11 +13,10 @@ from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
 from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply
 
-
 def _get_filtered_tickets(user):
     tickets = Ticket.objects.select_related(
-        'branch', 'category', 'location', 'area', 'asset', 'requester', 'assigned_to'
-    ).all().order_by('-created_at')
+        'branch', 'category', 'location', 'area', 'requester', 'assigned_to'
+    ).filter(service_type='BUILDING').order_by('-created_at')
 
     if user.is_superuser or user.is_staff:
         return tickets
@@ -26,7 +25,6 @@ def _get_filtered_tickets(user):
     if user_branch:
         return tickets.filter(Q(requester=user) | Q(branch=user_branch))
     return tickets.filter(requester=user)
-
 
 @login_required
 def dashboard(request):
@@ -42,19 +40,7 @@ def dashboard(request):
     progress_count = tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count()
     done_count = tickets.filter(status__in=['RESOLVED', 'CLOSED']).count()
 
-    it_tickets = tickets.filter(service_type='IT')
-    it_total = it_tickets.count()
-    it_open = it_tickets.filter(status='OPEN').count()
-    it_progress = it_tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count()
-    it_done = it_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count()
-
-    bd_tickets = tickets.filter(service_type='BUILDING')
-    bd_total = bd_tickets.count()
-    bd_open = bd_tickets.filter(status='OPEN').count()
-    bd_progress = bd_tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count()
-    bd_done = bd_tickets.filter(status__in=['RESOLVED', 'CLOSED']).count()
-
-    recent_tickets = tickets[:5]
+    recent_tickets = tickets[:8]
     current_month = datetime.now().strftime('%Y-%m')
 
     return render(request, 'tickets/dashboard.html', {
@@ -65,32 +51,15 @@ def dashboard(request):
         'open_count': open_count,
         'progress_count': progress_count,
         'done_count': done_count,
-        'it_total': it_total,
-        'it_open': it_open,
-        'it_progress': it_progress,
-        'it_done': it_done,
-        'bd_total': bd_total,
-        'bd_open': bd_open,
-        'bd_progress': bd_progress,
-        'bd_done': bd_done,
         'recent_tickets': recent_tickets,
     })
 
-
 @login_required
-def ticket_list(request, service_type=None):
+def ticket_list(request):
     tickets = _get_filtered_tickets(request.user)
     branches = Branch.objects.filter(is_active=True)
     selected_branch = request.GET.get('branch', '')
     selected_status = request.GET.get('status', '')
-
-    page_title = "รายการใบแจ้งซ่อมทั้งหมด"
-    if service_type == 'IT':
-        tickets = tickets.filter(service_type='IT')
-        page_title = "💻 รายการแจ้งซ่อม IT"
-    elif service_type == 'BUILDING':
-        tickets = tickets.filter(service_type='BUILDING')
-        page_title = "🏢 รายการแจ้งซ่อมอาคารและสถานที่"
 
     if selected_branch:
         tickets = tickets.filter(branch_id=selected_branch)
@@ -104,31 +73,22 @@ def ticket_list(request, service_type=None):
     return render(request, 'tickets/ticket_list.html', {
         'tickets': page_obj,
         'page_obj': page_obj,
-        'current_type': service_type,
-        'page_title': page_title,
+        'page_title': "🏢 รายการแจ้งซ่อมอาคารและสถานที่",
         'branches': branches,
         'selected_branch': selected_branch,
         'selected_status': selected_status,
     })
 
-
 @login_required
-def ticket_create(request, service_type=None):
-    s_type = service_type if service_type in ['IT', 'BUILDING'] else 'IT'
-    form_title = "💻 แบบฟอร์มแจ้งซ่อมอุปกรณ์ IT / คอมพิวเตอร์" if s_type == 'IT' else "🏢 แบบฟอร์มแจ้งซ่อมอาคารและสถานที่"
-
+def ticket_create(request):
     if request.method == 'POST':
-        form = TicketForm(request.POST, request.FILES, service_type=s_type)
+        form = TicketForm(request.POST, request.FILES)
         valid_files = [f for f in request.FILES.getlist('images') if f.size > 0]
-
         if len(valid_files) < 1:
-            form.add_error(None, "กรุณาแนบรูปภาพประกอบอย่างน้อย 1 รูป (สูงสุด 5 รูป)")
-        elif len(valid_files) > 5:
-            form.add_error(None, "แนบรูปภาพได้สูงสุดไม่เกิน 5 รูปครับ")
-
-        if form.is_valid():
+            form.add_error(None, "กรุณาแนบรูปภาพประกอบอาการเสียอย่างน้อย 1 รูป (สูงสุด 5 รูป)")
+        elif form.is_valid():
             ticket = form.save(commit=False)
-            ticket.service_type = s_type
+            ticket.service_type = 'BUILDING'
             ticket.requester = request.user
             ticket.save()
 
@@ -137,24 +97,22 @@ def ticket_create(request, service_type=None):
                 TicketImage.objects.create(ticket=ticket, image=f)
 
             notify_new_ticket(ticket, request)
-            return redirect('ticket_list_by_type', service_type=s_type)
+            return redirect('ticket_list')
     else:
         initial_data = {}
         if getattr(request.user, 'branch', None):
             initial_data['branch'] = request.user.branch
-        form = TicketForm(service_type=s_type, initial=initial_data)
+        form = TicketForm(initial=initial_data)
 
     return render(request, 'tickets/ticket_form.html', {
         'form': form,
-        'service_type': s_type,
-        'form_title': form_title,
+        'form_title': "🏢 เปิดใบแจ้งซ่อมอาคารและสถานที่",
     })
-
 
 @login_required
 def ticket_detail(request, pk):
     ticket = get_object_or_404(
-        Ticket.objects.select_related('branch', 'category', 'location', 'area', 'asset', 'requester', 'assigned_to'),
+        Ticket.objects.select_related('branch', 'category', 'location', 'area', 'requester', 'assigned_to'),
         pk=pk
     )
 
@@ -212,22 +170,19 @@ def ticket_detail(request, pk):
         'status_choices': Ticket.STATUS_CHOICES,
     })
 
-
 @login_required
 def ticket_print(request, pk):
     ticket = get_object_or_404(
-        Ticket.objects.select_related('branch', 'category', 'location', 'area', 'asset', 'requester', 'assigned_to'),
+        Ticket.objects.select_related('branch', 'category', 'location', 'area', 'requester', 'assigned_to'),
         pk=pk
     )
     return render(request, 'tickets/ticket_print.html', {'ticket': ticket})
-
 
 @login_required
 def export_tickets_csv(request):
     tickets = _get_filtered_tickets(request.user)
     month_str = request.GET.get('month', '')
     branch_id = request.GET.get('branch', '')
-    service_type = request.GET.get('service_type', '')
 
     if month_str:
         try:
@@ -235,47 +190,40 @@ def export_tickets_csv(request):
             tickets = tickets.filter(created_at__year=year_val, created_at__month=month_val)
         except ValueError:
             pass
-
     if branch_id:
         tickets = tickets.filter(branch_id=branch_id)
-    if service_type in ['IT', 'BUILDING']:
-        tickets = tickets.filter(service_type=service_type)
 
     response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
-    filename = f"service_desk_report_{month_str or 'all'}.csv"
+    filename = f"building_service_tickets_{month_str or 'all'}.csv"
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
     writer = csv.writer(response)
     writer.writerow([
-        'เลขที่ใบงาน', 'ประเภทงาน', 'สาขา', 'หมวดหมู่', 'หัวข้อปัญหา',
-        'รายละเอียดอาการเสีย', 'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ',
-        'อุปกรณ์/ครุภัณฑ์', 'ความเร่งด่วน', 'สถานะ', 'ผู้แจ้งซ่อม',
-        'ผู้รับผิดชอบ', 'จำนวนรูปประกอบ', 'วันที่แจ้งซ่อม'
+        'เลขที่ใบงาน', 'วันที่แจ้ง', 'สาขา', 'หมวดหมู่งานอาคาร',
+        'หัวข้อปัญหา', 'รายละเอียด', 'สถานที่เกิดเหตุ', 'บริเวณที่เกิดเหตุ',
+        'ความเร่งด่วน', 'สถานะ', 'ผู้แจ้งซ่อม', 'ผู้รับผิดชอบ'
     ])
 
     for t in tickets:
+        branch_name = f"{t.branch.code} - {t.branch.name}" if t.branch else "-"
         requester_name = f"{t.requester.first_name} {t.requester.last_name}".strip() or t.requester.username
         assigned_name = (f"{t.assigned_to.first_name} {t.assigned_to.last_name}".strip() or t.assigned_to.username) if t.assigned_to else "-"
         writer.writerow([
             f"#{t.id}",
-            t.get_service_type_display(),
-            f"{t.branch.code} - {t.branch.name}" if t.branch else "-",
+            t.created_at.strftime('%Y-%m-%d %H:%M'),
+            branch_name,
             t.category.name if t.category else "-",
             t.title,
             t.description,
             str(t.location) if t.location else "-",
             str(t.area) if t.area else "-",
-            str(t.asset) if t.asset else "-",
             t.get_priority_display(),
             t.get_status_display(),
             requester_name,
             assigned_name,
-            t.images.count(),
-            t.created_at.strftime('%d/%m/%Y %H:%M'),
         ])
 
     return response
-
 
 @csrf_exempt
 def line_webhook(request):
@@ -294,7 +242,7 @@ def line_webhook(request):
                     if event_type == 'join':
                         send_line_reply(
                             reply_token,
-                            f"✅ บอท BD Service Desk เข้าร่วมกลุ่มเรียบร้อย!\nรหัส Group ID ของกลุ่มนี้คือ:\n{group_id}"
+                            f"✅ บอท Building Service Desk เข้าร่วมกลุ่มเรียบร้อย!\nรหัส Group ID ของกลุ่มนี้คือ:\n{group_id}"
                         )
                     elif event_type == 'message':
                         text = event.get('message', {}).get('text', '').strip().lower()

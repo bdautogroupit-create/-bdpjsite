@@ -1,26 +1,20 @@
 from django.db import models
 from django.conf import settings
-from assets.models import Branch, Location, Area, Asset
+from assets.models import Branch, Location, Area
 
 class Category(models.Model):
-    CATEGORY_TYPE_CHOICES = [
-        ('IT', 'งานซ่อม IT'),
-        ('BUILDING', 'งานซ่อมอาคาร / สถานที่'),
-    ]
-    name = models.CharField(max_length=100, verbose_name="ชื่อหมวดหมู่")
-    service_type = models.CharField(max_length=20, choices=CATEGORY_TYPE_CHOICES, default='IT', verbose_name="ประเภทงาน")
+    name = models.CharField(max_length=100, verbose_name="ชื่อหมวดหมู่งานอาคาร")
 
     class Meta:
-        verbose_name = "หมวดหมู่งานซ่อม (IT / อาคาร)"
-        verbose_name_plural = "หมวดหมู่งานซ่อม (IT / อาคาร)"
+        verbose_name = "หมวดหมู่งานอาคาร"
+        verbose_name_plural = "หมวดหมู่งานอาคาร"
+        ordering = ['name']
 
     def __str__(self):
-        return f"[{self.get_service_type_display()}] {self.name}"
-
+        return self.name
 
 class Ticket(models.Model):
     SERVICE_TYPE_CHOICES = [
-        ('IT', 'แจ้งซ่อม IT'),
         ('BUILDING', 'แจ้งซ่อมอาคาร'),
     ]
     PRIORITY_CHOICES = [
@@ -37,14 +31,13 @@ class Ticket(models.Model):
         ('CLOSED', 'ปิดงาน'),
     ]
 
-    service_type = models.CharField(max_length=20, choices=SERVICE_TYPE_CHOICES, default='IT', verbose_name="ประเภทการแจ้งซ่อม")
+    service_type = models.CharField(max_length=20, choices=SERVICE_TYPE_CHOICES, default='BUILDING', verbose_name="ประเภทการแจ้งซ่อม")
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สาขา")
-    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="หมวดหมู่")
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="หมวดหมู่งานอาคาร")
     title = models.CharField(max_length=200, verbose_name="หัวข้อปัญหา")
     description = models.TextField(verbose_name="รายละเอียดอาการเสีย")
     location = models.ForeignKey(Location, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สถานที่เกิดเหตุ")
     area = models.ForeignKey(Area, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="บริเวณที่เกิดเหตุ")
-    asset = models.ForeignKey(Asset, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="อุปกรณ์ที่เสีย (ถ้ามี)")
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='MEDIUM', verbose_name="ความเร่งด่วน")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN', verbose_name="สถานะ")
     image = models.ImageField(upload_to='ticket_images/', null=True, blank=True, verbose_name="รูปภาพประกอบหลัก")
@@ -54,13 +47,12 @@ class Ticket(models.Model):
     updated_at = models.DateTimeField(auto_now=True, verbose_name="อัปเดตล่าสุด")
 
     class Meta:
-        verbose_name = "รายการใบแจ้งซ่อมทั้งหมด"
-        verbose_name_plural = "รายการใบแจ้งซ่อมทั้งหมด"
+        verbose_name = "รายการใบแจ้งซ่อมอาคาร"
+        verbose_name_plural = "รายการใบแจ้งซ่อมอาคาร"
         ordering = ['-created_at']
 
     def __str__(self):
         return f"#{self.id} - {self.title}"
-
 
 class TicketImage(models.Model):
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name='images', verbose_name="ใบแจ้งซ่อม")
@@ -75,7 +67,6 @@ class TicketImage(models.Model):
     def __str__(self):
         return f"Image #{self.id} for Ticket #{self.ticket.id}"
 
-
 class TicketComment(models.Model):
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name='comments', verbose_name="ใบแจ้งซ่อม")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name="ผู้บันทึก")
@@ -89,7 +80,6 @@ class TicketComment(models.Model):
 
     def __str__(self):
         return f"Comment on #{self.ticket.id} by {self.author}"
-
 
 class TicketCommentImage(models.Model):
     comment = models.ForeignKey(TicketComment, on_delete=models.CASCADE, related_name='images', verbose_name="คอมเมนต์")

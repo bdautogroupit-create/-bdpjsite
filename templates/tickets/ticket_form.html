@@ -2,7 +2,7 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-8">
-        <div class="card shadow-sm">
+        <div class="card shadow-sm border-0">
             <div class="card-header bg-white py-3">
                 <h5 class="mb-0 fw-bold">{{ form_title }}</h5>
             </div>
@@ -19,7 +19,6 @@
                     {% csrf_token %}
                     {{ form.as_p }}
 
-                    <!-- ส่วนอัปโหลดหลายรูปภาพพร้อม Preview -->
                     <div class="mb-3 p-3 border rounded bg-light">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold mb-0">
@@ -35,17 +34,13 @@
                             * กรุณาแนบรูปภาพประกอบ <strong>1 - 5 รูป</strong> (สามารถกดเพิ่มทีละรูป หรือเลือกพร้อมกันหลายรูปได้)
                         </div>
 
-                        <!-- input จริงที่จะส่งไป Django -->
                         <input type="file" name="images" id="realImagesInput" accept="image/*" multiple class="d-none">
-                        <!-- input ชั่วคราวสำหรับเลือกไฟล์เพิ่มสะสม -->
                         <input type="file" id="pickerInput" accept="image/*" multiple class="d-none">
-
-                        <!-- พื้นที่แสดงภาพตัวอย่าง -->
                         <div class="row g-2 mt-2" id="previewContainer"></div>
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary fw-bold px-4" id="submitBtn">ส่งใบแจ้งซ่อม</button>
+                        <button type="submit" class="btn btn-warning fw-bold px-4" id="submitBtn">ส่งใบแจ้งซ่อมอาคาร</button>
                         <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary">ยกเลิก</a>
                     </div>
                 </form>
@@ -153,7 +148,6 @@ document.addEventListener('DOMContentLoaded', function() {
         selectedFiles.forEach((file, index) => {
             const col = document.createElement('div');
             col.className = 'col-6 col-sm-4';
-
             const url = URL.createObjectURL(file);
             col.innerHTML = `
                 <div class="position-relative border rounded bg-white p-1 shadow-sm">
@@ -179,11 +173,11 @@ document.addEventListener('DOMContentLoaded', function() {
     ticketForm.addEventListener('submit', function(e) {
         if (selectedFiles.length < minFiles) {
             e.preventDefault();
-            alert(`กรุณาแนบรูปภาพประกอบอย่างน้อย ${minFiles} รูปครับ (สูงสุด ${maxFiles} รูป)`);
+            alert('กรุณาแนบรูปภาพประกอบอย่างน้อย 1 รูปครับ');
             return;
         }
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังส่งใบแจ้งซ่อม...';
+        submitBtn.textContent = 'กำลังบันทึกข้อมูล...';
     });
 });
 </script>

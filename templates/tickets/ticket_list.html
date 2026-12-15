@@ -1,19 +1,21 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h4 class="fw-bold mb-0">{{ page_title }}</h4>
-    <div class="d-flex gap-2">
-        <a href="{% url 'ticket_create' 'IT' %}" class="btn btn-primary btn-sm fw-bold">💻 แจ้งซ่อม IT</a>
-        <a href="{% url 'ticket_create' 'BUILDING' %}" class="btn btn-warning text-dark btn-sm fw-bold">🏢 แจ้งซ่อมอาคาร</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h4 class="fw-bold mb-0">{{ page_title }}</h4>
     </div>
+    <a href="{% url 'ticket_create' %}" class="btn btn-warning fw-bold shadow-sm">
+        + 🏢 แจ้งซ่อมอาคารใหม่
+    </a>
 </div>
 
-<div class="card shadow-sm border-0 mb-3">
-    <div class="card-body py-2">
-        <form method="get" class="row g-2 align-items-center">
-            <div class="col-12 col-md-4">
-                <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">🏢 สาขา: ทั้งหมด</option>
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted mb-1">สาขา</label>
+                <select name="branch" class="form-select">
+                    <option value="">-- ทุกสาขา --</option>
                     {% for b in branches %}
                         <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>
                             {{ b.code }} - {{ b.name }}
@@ -21,140 +23,95 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-md-3">
-                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">📌 สถานะ: ทั้งหมด</option>
-                    <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>รอดำเนินการ</option>
-                    <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>กำลังดำเนินการ</option>
-                    <option value="PENDING_PARTS" {% if selected_status == 'PENDING_PARTS' %}selected{% endif %}>รออะไหล่ / ผู้รับเหมา</option>
-                    <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>ซ่อมเสร็จสิ้น</option>
-                    <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>ปิดงาน</option>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted mb-1">สถานะงาน</label>
+                <select name="status" class="form-select">
+                    <option value="">-- ทุกสถานะ --</option>
+                    <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>📌 รอดำเนินการ</option>
+                    <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>🔧 กำลังดำเนินการ</option>
+                    <option value="PENDING_PARTS" {% if selected_status == 'PENDING_PARTS' %}selected{% endif %}>⏳ รออะไหล่ / ผู้รับเหมา</option>
+                    <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>✅ ซ่อมเสร็จแล้ว</option>
+                    <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>🏁 ปิดงาน</option>
                 </select>
             </div>
-            {% if selected_branch or selected_status %}
-            <div class="col-12 col-md-auto">
-                <a href="{{ request.path }}" class="btn btn-outline-secondary btn-sm w-100">ล้างตัวกรอง</a>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-dark fw-bold flex-grow-1">🔍 ค้นหา</button>
+                <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary">ล้างค่า</a>
             </div>
-            {% endif %}
         </form>
     </div>
 </div>
 
-<div class="d-md-none mb-4">
-    {% for ticket in tickets %}
-    <div class="card shadow-sm mb-3 border-0 border-start border-4 {% if ticket.service_type == 'IT' %}border-info{% else %}border-warning{% endif %}">
-        <div class="card-body p-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="d-flex align-items-center gap-1 flex-wrap">
-                    <span class="fw-bold text-dark">#{{ ticket.id }}</span>
-                    {% if ticket.branch %}
-                        <span class="badge bg-light text-dark border">{{ ticket.branch.code }}</span>
-                    {% endif %}
-                    {% if ticket.service_type == 'IT' %}
-                        <span class="badge bg-info text-dark">💻 IT</span>
-                    {% else %}
-                        <span class="badge bg-warning text-dark">🏢 อาคาร</span>
-                    {% endif %}
-                </div>
-                <span class="badge {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status in 'IN_PROGRESS,PENDING_PARTS' %}bg-primary{% elif ticket.status in 'RESOLVED,CLOSED' %}bg-success{% else %}bg-secondary{% endif %}">
-                    {{ ticket.get_status_display }}
-                </span>
+<!-- มุมมองมือถือ (Cards) -->
+<div class="d-md-none">
+    {% for t in tickets %}
+    <div class="card shadow-sm border-0 mb-3" onclick="window.location='{% url 'ticket_detail' t.pk %}'" style="cursor: pointer;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="fw-bold text-dark">#{{ t.id }} | {{ t.branch.code|default:"-" }}</span>
+                {% if t.status == 'OPEN' %}<span class="badge bg-danger">รอดำเนินการ</span>
+                {% elif t.status == 'IN_PROGRESS' %}<span class="badge bg-primary">กำลังดำเนินการ</span>
+                {% elif t.status == 'PENDING_PARTS' %}<span class="badge bg-warning text-dark">รออะไหล่ / ผู้รับเหมา</span>
+                {% elif t.status == 'RESOLVED' %}<span class="badge bg-success">ซ่อมเสร็จแล้ว</span>
+                {% else %}<span class="badge bg-secondary">ปิดงาน</span>{% endif %}
             </div>
-
-            <h6 class="fw-bold mb-1">
-                <a href="{% url 'ticket_detail' ticket.id %}" class="text-decoration-none text-dark">{{ ticket.title }}</a>
-            </h6>
-            {% if ticket.category %}
-                <div class="small text-muted mb-2">📂 {{ ticket.category.name }}</div>
-            {% endif %}
-
-            <div class="small text-muted mb-2">
-                <div>📍 สถานที่: <span class="text-dark">{{ ticket.location|default:"-" }}{% if ticket.area %} ({{ ticket.area }}){% endif %}</span></div>
-                <div class="d-flex justify-content-between align-items-center mt-1">
-                    <span>🕒 {{ ticket.created_at|date:"d/m/Y H:i" }}</span>
-                    <span>
-                        ความเร่งด่วน:
-                        <span class="badge {% if ticket.priority == 'URGENT' or ticket.priority == 'HIGH' %}bg-danger{% elif ticket.priority == 'MEDIUM' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
-                            {{ ticket.get_priority_display }}
-                        </span>
-                    </span>
-                </div>
+            <h6 class="fw-bold text-primary mb-1">{{ t.title }}</h6>
+            <div class="small text-muted mb-1">หมวดหมู่: {{ t.category.name|default:"-" }}</div>
+            <div class="small text-muted mb-2">สถานที่: {{ t.location|default:"-" }}{% if t.area %} ({{ t.area }}){% endif %}</div>
+            <div class="d-flex justify-content-between align-items-center small text-muted border-top pt-2">
+                <span>👤 {{ t.requester.get_full_name|default:t.requester.username }}</span>
+                <span>{{ t.created_at|date:"d/m/Y H:i" }}</span>
             </div>
-
-            <a href="{% url 'ticket_detail' ticket.id %}" class="btn btn-outline-primary btn-sm w-100 fw-bold mt-1">
-                ดูรายละเอียด / อัปเดตงาน →
-            </a>
         </div>
     </div>
     {% empty %}
-    <div class="card shadow-sm border-0">
-        <div class="card-body text-center py-4 text-muted">
-            ไม่พบรายการใบแจ้งซ่อมตามเงื่อนไขที่เลือก
-        </div>
-    </div>
+    <div class="alert alert-light text-center py-4">ไม่พบรายการแจ้งซ่อมอาคาร</div>
     {% endfor %}
 </div>
 
-<div class="card shadow-sm d-none d-md-block mb-4">
+<!-- มุมมองคอมพิวเตอร์ (Table) -->
+<div class="card shadow-sm border-0 d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
                     <th>เลขที่</th>
                     <th>สาขา</th>
-                    <th>ประเภท</th>
+                    <th>หมวดหมู่งานอาคาร</th>
                     <th>หัวข้อปัญหา</th>
                     <th>สถานที่ / บริเวณ</th>
                     <th>ความเร่งด่วน</th>
                     <th>สถานะ</th>
+                    <th>ผู้แจ้ง</th>
                     <th>วันที่แจ้ง</th>
-                    <th class="text-end">จัดการ</th>
                 </tr>
             </thead>
             <tbody>
-                {% for ticket in tickets %}
-                <tr>
-                    <td class="fw-bold">#{{ ticket.id }}</td>
+                {% for t in tickets %}
+                <tr style="cursor: pointer;" onclick="window.location='{% url 'ticket_detail' t.pk %}'">
+                    <td class="fw-bold">#{{ t.id }}</td>
+                    <td>{{ t.branch.code|default:"-" }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ t.category.name|default:"-" }}</span></td>
+                    <td class="fw-bold text-primary">{{ t.title }}</td>
+                    <td class="small">{{ t.location|default:"-" }}{% if t.area %} ({{ t.area }}){% endif %}</td>
                     <td>
-                        {% if ticket.branch %}
-                            <span class="badge bg-light text-dark border">{{ ticket.branch.code }}</span>
-                        {% else %}
-                            -
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if ticket.service_type == 'IT' %}
-                            <span class="badge bg-info text-dark">💻 IT</span>
-                        {% else %}
-                            <span class="badge bg-warning text-dark">🏢 อาคาร</span>
-                        {% endif %}
+                        {% if t.priority == 'URGENT' %}<span class="badge bg-danger">เร่งด่วนมาก</span>
+                        {% elif t.priority == 'HIGH' %}<span class="badge bg-warning text-dark">สูง</span>
+                        {% elif t.priority == 'MEDIUM' %}<span class="badge bg-info text-dark">ปานกลาง</span>
+                        {% else %}<span class="badge bg-secondary">ต่ำ</span>{% endif %}
                     </td>
                     <td>
-                        <a href="{% url 'ticket_detail' ticket.id %}" class="fw-bold text-decoration-none">{{ ticket.title }}</a>
-                        {% if ticket.category %}
-                            <div class="small text-muted">{{ ticket.category.name }}</div>
-                        {% endif %}
+                        {% if t.status == 'OPEN' %}<span class="badge bg-danger">รอดำเนินการ</span>
+                        {% elif t.status == 'IN_PROGRESS' %}<span class="badge bg-primary">กำลังดำเนินการ</span>
+                        {% elif t.status == 'PENDING_PARTS' %}<span class="badge bg-warning text-dark">รออะไหล่ / ผู้รับเหมา</span>
+                        {% elif t.status == 'RESOLVED' %}<span class="badge bg-success">ซ่อมเสร็จแล้ว</span>
+                        {% else %}<span class="badge bg-secondary">ปิดงาน</span>{% endif %}
                     </td>
-                    <td>{{ ticket.location|default:"-" }}{% if ticket.area %} ({{ ticket.area }}){% endif %}</td>
-                    <td>
-                        <span class="badge {% if ticket.priority == 'URGENT' or ticket.priority == 'HIGH' %}bg-danger{% elif ticket.priority == 'MEDIUM' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
-                            {{ ticket.get_priority_display }}
-                        </span>
-                    </td>
-                    <td>
-                        <span class="badge {% if ticket.status == 'OPEN' %}bg-danger{% elif ticket.status in 'IN_PROGRESS,PENDING_PARTS' %}bg-primary{% elif ticket.status in 'RESOLVED,CLOSED' %}bg-success{% else %}bg-secondary{% endif %}">
-                            {{ ticket.get_status_display }}
-                        </span>
-                    </td>
-                    <td>{{ ticket.created_at|date:"d/m/Y H:i" }}</td>
-                    <td class="text-end">
-                        <a href="{% url 'ticket_detail' ticket.id %}" class="btn btn-outline-primary btn-sm">ดูรายละเอียด</a>
-                    </td>
+                    <td class="small">{{ t.requester.get_full_name|default:t.requester.username }}</td>
+                    <td class="small text-muted">{{ t.created_at|date:"d/m/Y H:i" }}</td>
                 </tr>
                 {% empty %}
-                <tr>
-                    <td colspan="9" class="text-center py-4 text-muted">ไม่พบรายการใบแจ้งซ่อมตามเงื่อนไขที่เลือก</td>
-                </tr>
+                <tr><td colspan="9" class="text-center py-4 text-muted">ไม่พบรายการแจ้งซ่อมอาคาร</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -162,39 +119,16 @@
 </div>
 
 {% if page_obj.has_other_pages %}
-<nav aria-label="Page navigation" class="mt-3 mb-5">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div class="small text-muted">
-            แสดงรายการที่ {{ page_obj.start_index }}–{{ page_obj.end_index }} จากทั้งหมด {{ page_obj.paginator.count }} รายการ
-        </div>
-        <ul class="pagination pagination-sm mb-0">
-            {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">« ก่อนหน้า</a>
-                </li>
-            {% else %}
-                <li class="page-item disabled"><span class="page-link">« ก่อนหน้า</span></li>
-            {% endif %}
-
-            {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ num }}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">{{ num }}</a>
-                    </li>
-                {% endif %}
-            {% endfor %}
-
-            {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">ถัดไป »</a>
-                </li>
-            {% else %}
-                <li class="page-item disabled"><span class="page-link">ถัดไป »</span></li>
-            {% endif %}
-        </ul>
-    </div>
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&branch={{ selected_branch }}&status={{ selected_status }}">&laquo; ก่อนหน้า</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">หน้า {{ page_obj.number }} จาก {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&branch={{ selected_branch }}&status={{ selected_status }}">ถัดไป &raquo;</a></li>
+        {% endif %}
+    </ul>
 </nav>
 {% endif %}
 {% endblock %}

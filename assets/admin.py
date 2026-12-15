@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Branch, Location, Area, Asset
+from .models import Branch, Location, Area
 
 @admin.register(Branch)
 class BranchAdmin(admin.ModelAdmin):
@@ -17,10 +17,3 @@ class LocationAdmin(admin.ModelAdmin):
 class AreaAdmin(admin.ModelAdmin):
     list_display = ('id', 'name')
     search_fields = ('name',)
-
-@admin.register(Asset)
-class AssetAdmin(admin.ModelAdmin):
-    list_display = ('asset_code', 'name', 'asset_type', 'serial_number', 'status', 'created_at')
-    list_filter = ('asset_type', 'status')
-    search_fields = ('asset_code', 'name', 'serial_number')
-    list_editable = ('status',)
