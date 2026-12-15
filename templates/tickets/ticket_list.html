@@ -2,7 +2,8 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h4 class="fw-bold mb-0">{{ page_title }}</h4>
+        <h4 class="fw-bold mb-1">{{ page_title }}</h4>
+        <div class="text-muted small">คลิกที่รายการเพื่อดูรายละเอียด รูปภาพประกอบ และอัปเดตสถานะงาน</div>
     </div>
     <a href="{% url 'ticket_create' %}" class="btn btn-warning fw-bold shadow-sm">
         + 🏢 แจ้งซ่อมอาคารใหม่
@@ -27,49 +28,49 @@
                 <label class="form-label small fw-bold text-muted mb-1">สถานะงาน</label>
                 <select name="status" class="form-select">
                     <option value="">-- ทุกสถานะ --</option>
-                    <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>📌 รอดำเนินการ</option>
-                    <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>🔧 กำลังดำเนินการ</option>
-                    <option value="PENDING_PARTS" {% if selected_status == 'PENDING_PARTS' %}selected{% endif %}>⏳ รออะไหล่ / ผู้รับเหมา</option>
-                    <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>✅ ซ่อมเสร็จแล้ว</option>
-                    <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>🏁 ปิดงาน</option>
+                    <option value="OPEN" {% if selected_status == 'OPEN' %}selected{% endif %}>รอดำเนินการ</option>
+                    <option value="IN_PROGRESS" {% if selected_status == 'IN_PROGRESS' %}selected{% endif %}>กำลังดำเนินการ</option>
+                    <option value="PENDING_PARTS" {% if selected_status == 'PENDING_PARTS' %}selected{% endif %}>รออะไหล่ / ผู้รับเหมา</option>
+                    <option value="RESOLVED" {% if selected_status == 'RESOLVED' %}selected{% endif %}>ซ่อมเสร็จแล้ว</option>
+                    <option value="CLOSED" {% if selected_status == 'CLOSED' %}selected{% endif %}>ปิดงาน</option>
                 </select>
             </div>
             <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-dark fw-bold flex-grow-1">🔍 ค้นหา</button>
+                <button type="submit" class="btn btn-navy fw-bold flex-grow-1">🔍 ค้นหา</button>
                 <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary">ล้างค่า</a>
             </div>
         </form>
     </div>
 </div>
 
-<!-- มุมมองมือถือ (Cards) -->
+<!-- มุมมองการ์ดสำหรับมือถือ -->
 <div class="d-md-none">
     {% for t in tickets %}
     <div class="card shadow-sm border-0 mb-3" onclick="window.location='{% url 'ticket_detail' t.pk %}'" style="cursor: pointer;">
         <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="fw-bold text-dark">#{{ t.id }} | {{ t.branch.code|default:"-" }}</span>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-primary">#{{ t.id }} | {{ t.branch.code|default:"-" }}</span>
                 {% if t.status == 'OPEN' %}<span class="badge bg-danger">รอดำเนินการ</span>
                 {% elif t.status == 'IN_PROGRESS' %}<span class="badge bg-primary">กำลังดำเนินการ</span>
                 {% elif t.status == 'PENDING_PARTS' %}<span class="badge bg-warning text-dark">รออะไหล่ / ผู้รับเหมา</span>
                 {% elif t.status == 'RESOLVED' %}<span class="badge bg-success">ซ่อมเสร็จแล้ว</span>
                 {% else %}<span class="badge bg-secondary">ปิดงาน</span>{% endif %}
             </div>
-            <h6 class="fw-bold text-primary mb-1">{{ t.title }}</h6>
-            <div class="small text-muted mb-1">หมวดหมู่: {{ t.category.name|default:"-" }}</div>
-            <div class="small text-muted mb-2">สถานที่: {{ t.location|default:"-" }}{% if t.area %} ({{ t.area }}){% endif %}</div>
+            <h6 class="fw-bold mb-1">{{ t.title }}</h6>
+            <div class="small text-muted mb-1">📂 {{ t.category.name|default:"-" }}</div>
+            <div class="small text-muted mb-2">📍 {{ t.location|default:"-" }}{% if t.area %} ({{ t.area }}){% endif %}</div>
             <div class="d-flex justify-content-between align-items-center small text-muted border-top pt-2">
-                <span>👤 {{ t.requester.get_full_name|default:t.requester.username }}</span>
-                <span>{{ t.created_at|date:"d/m/Y H:i" }}</span>
+                <span>👤 {{ t.requester.username }}</span>
+                <span>🕒 {{ t.created_at|date:"d/m/Y H:i" }}</span>
             </div>
         </div>
     </div>
     {% empty %}
-    <div class="alert alert-light text-center py-4">ไม่พบรายการแจ้งซ่อมอาคาร</div>
+    <div class="alert alert-light text-center border">ไม่พบรายการแจ้งซ่อมอาคาร</div>
     {% endfor %}
 </div>
 
-<!-- มุมมองคอมพิวเตอร์ (Table) -->
+<!-- มุมมองตารางสำหรับคอมพิวเตอร์ -->
 <div class="card shadow-sm border-0 d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -107,7 +108,7 @@
                         {% elif t.status == 'RESOLVED' %}<span class="badge bg-success">ซ่อมเสร็จแล้ว</span>
                         {% else %}<span class="badge bg-secondary">ปิดงาน</span>{% endif %}
                     </td>
-                    <td class="small">{{ t.requester.get_full_name|default:t.requester.username }}</td>
+                    <td class="small">{{ t.requester.username }}</td>
                     <td class="small text-muted">{{ t.created_at|date:"d/m/Y H:i" }}</td>
                 </tr>
                 {% empty %}
@@ -122,11 +123,17 @@
 <nav class="mt-4">
     <ul class="pagination justify-content-center">
         {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&branch={{ selected_branch }}&status={{ selected_status }}">&laquo; ก่อนหน้า</a></li>
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&branch={{ selected_branch }}&status={{ selected_status }}">&laquo; ก่อนหน้า</a>
+        </li>
         {% endif %}
-        <li class="page-item disabled"><span class="page-link">หน้า {{ page_obj.number }} จาก {{ page_obj.paginator.num_pages }}</span></li>
+        <li class="page-item disabled">
+            <span class="page-link">หน้า {{ page_obj.number }} จาก {{ page_obj.paginator.num_pages }}</span>
+        </li>
         {% if page_obj.has_next %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&branch={{ selected_branch }}&status={{ selected_status }}">ถัดไป &raquo;</a></li>
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&branch={{ selected_branch }}&status={{ selected_status }}">ถัดไป &raquo;</a>
+        </li>
         {% endif %}
     </ul>
 </nav>
