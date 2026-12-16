@@ -1,5 +1,7 @@
 import os
+from datetime import timedelta
 import requests
+from django.utils import timezone
 
 LINE_PUSH_URL = "https://" + "api.line.me/v2/bot/message/push"
 LINE_REPLY_URL = "https://" + "api.line.me/v2/bot/message/reply"
@@ -80,8 +82,8 @@ def _make_info_row(label, value, value_color="#111827", value_weight="bold"):
         "layout": "baseline",
         "spacing": "sm",
         "contents": [
-            {"type": "text", "text": label, "color": "#6b7280", "size": "xs", "flex": 3},
-            {"type": "text", "text": str(value) if value else "-", "wrap": True, "color": value_color, "size": "xs", "weight": value_weight, "flex": 7}
+            {"type": "text", "text": label, "color": "#6b7280", "size": "xs", "flex": 4},
+            {"type": "text", "text": str(value) if value else "-", "wrap": True, "color": value_color, "size": "xs", "weight": value_weight, "flex": 6}
         ]
     }
 
@@ -89,11 +91,14 @@ def _get_building_group():
     group_id = os.environ.get("LINE_GROUP_ID_BUILDING", "").strip()
     return group_id, "🏢 แจ้งซ่อมอาคาร", "#b45309"
 
-def _get_detail_url(ticket, request=None):
+def _get_base_url(request=None):
     base_url = "https://" + "bdpjsite.onrender.com"
     if request:
         base_url = f"{request.scheme}://{request.get_host()}"
-    return f"{base_url}/ticket/{ticket.id}/"
+    return base_url
+
+def _get_detail_url(ticket, request=None):
+    return f"{_get_base_url(request)}/ticket/{ticket.id}/"
 
 def notify_new_ticket(ticket, request=None):
     group_id, type_label, header_color = _get_building_group()
@@ -248,4 +253,104 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
         }
     }
     alt_text = f"{header_title}: {new_status_display} ({ticket.title})"
+    return send_line_flex(group_id, alt_text, flex_contents)
+
+def send_daily_summary(request=None):
+    from .models import Ticket
+
+    group_id, type_label, _ = _get_building_group()
+    if not group_id:
+        return False
+
+    now_local = timezone.localtime(timezone.now())
+    date_label = now_local.strftime("%d/%m/%Y")
+    yesterday_date = (now_local - timedelta(days=1)).date()
+
+    qs = Ticket.objects.select_related('branch', 'location').filter(service_type='BUILDING')
+    open_qs = qs.filter(status='OPEN').order_by('created_at')
+    in_progress_count = qs.filter(status='IN_PROGRESS').count()
+    pending_parts_count = qs.filter(status='PENDING_PARTS').count()
+    resolved_yesterday_count = qs.filter(
+        status__in=['RESOLVED', 'CLOSED'],
+        updated_at__date=yesterday_date
+    ).count()
+
+    open_count = open_qs.count()
+    dashboard_url = f"{_get_base_url(request)}/"
+
+    body_contents = [
+        _make_info_row("📌 รอดำเนินการ:", f"{open_count} งาน", value_color="#dc2626"),
+        _make_info_row("🔧 กำลังดำเนินการ:", f"{in_progress_count} งาน", value_color="#1d4ed8"),
+        _make_info_row("⏳ รออะไหล่ / ผู้รับเหมา:", f"{pending_parts_count} งาน", value_color="#d97706"),
+        _make_info_row("✅ ปิดงานเมื่อวาน:", f"{resolved_yesterday_count} งาน", value_color="#15803d"),
+    ]
+
+    top_open = list(open_qs[:5])
+    if top_open:
+        body_contents.extend([
+            {"type": "separator", "margin": "md"},
+            {"type": "text", "text": "🔥 งานรอดำเนินการค้างนาน (สูงสุด 5 รายการ):", "color": "#dc2626", "weight": "bold", "size": "xs", "margin": "md"}
+        ])
+        for idx, t in enumerate(top_open, start=1):
+            b_code = t.branch.code if t.branch else "-"
+            created_str = timezone.localtime(t.created_at).strftime("%d/%m")
+            body_contents.append({
+                "type": "text",
+                "text": f"{idx}. #{t.id} [{b_code}] {t.title} ({created_str})",
+                "color": "#1f2937",
+                "size": "xs",
+                "wrap": True,
+                "margin": "xs"
+            })
+    else:
+        body_contents.extend([
+            {"type": "separator", "margin": "md"},
+            {"type": "text", "text": "🎉 ไม่มีใบงานค้างรอดำเนินการครับ", "color": "#15803d", "weight": "bold", "size": "xs", "margin": "md"}
+        ])
+
+    flex_contents = {
+        "type": "bubble",
+        "size": "mega",
+        "header": {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#1e3a5f",
+            "paddingAll": "16px",
+            "contents": [
+                {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "alignItems": "center",
+                    "contents": [
+                        {"type": "text", "text": "📊 สรุปงานประจำวัน", "color": "#ffffff", "weight": "bold", "size": "md", "flex": 7},
+                        {"type": "text", "text": type_label, "color": "#fde68a", "size": "xs", "align": "end", "flex": 5}
+                    ]
+                },
+                {"type": "text", "text": f"ประจำวันที่ {date_label}", "color": "#e2e8f0", "size": "sm", "margin": "xs"}
+            ]
+        },
+        "body": {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "sm",
+            "paddingAll": "16px",
+            "contents": body_contents
+        },
+        "footer": {
+            "type": "box",
+            "layout": "vertical",
+            "paddingAll": "12px",
+            "contents": [
+                {
+                    "type": "button",
+                    "style": "primary",
+                    "color": "#1e3a5f",
+                    "height": "md",
+                    "action": {"type": "uri", "label": "📊 เปิดหน้า Dashboard", "uri": dashboard_url}
+                }
+            ]
+        }
+    }
+
+    alt_text = f"📊 สรุปงานซ่อมอาคารประจำวันที่ {date_label}: รอดำเนินการ {open_count} งาน, กำลังดำเนินการ {in_progress_count} งาน"
     return send_line_flex(group_id, alt_text, flex_contents)

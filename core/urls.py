@@ -13,6 +13,8 @@ admin.site.index_title = "เมนูจัดการข้อมูลระ
 urlpatterns = [
     path('ping/', lambda request: HttpResponse('OK'), name='ping'),
     path('line/webhook/', ticket_views.line_webhook, name='line_webhook'),
+    path('line/daily-summary/', ticket_views.daily_summary_cron, name='daily_summary_cron'),
+    path('line/send-summary-now/', ticket_views.send_summary_now, name='send_summary_now'),
     path('admin/', admin.site.urls),
     path('accounts/register/', account_views.register, name='register'),
     path('accounts/', include('django.contrib.auth.urls')),

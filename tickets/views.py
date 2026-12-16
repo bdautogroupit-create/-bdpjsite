@@ -1,8 +1,10 @@
+import os
 import csv
 import json
 from datetime import datetime
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -11,7 +13,7 @@ from django.db.models import Q
 from .models import Ticket, TicketImage, TicketComment, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
-from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply
+from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply, send_daily_summary
 
 def _get_filtered_tickets(user):
     tickets = Ticket.objects.select_related(
@@ -224,6 +226,33 @@ def export_tickets_csv(request):
         ])
 
     return response
+
+@login_required
+def send_summary_now(request):
+    if not request.user.is_staff:
+        messages.error(request, "คุณไม่มีสิทธิ์ส่งสรุปแจ้งเตือนเข้ากลุ่ม LINE")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        success = send_daily_summary(request)
+        if success:
+            messages.success(request, "✅ ส่งการ์ดสรุปงานประจำวันเข้ากลุ่ม LINE แจ้งซ่อมอาคารเรียบร้อยแล้ว!")
+        else:
+            messages.error(request, "⚠️ ไม่สามารถส่งข้อความเข้า LINE ได้ กรุณาตรวจสอบค่า LINE_CHANNEL_ACCESS_TOKEN และ LINE_GROUP_ID_BUILDING")
+    return redirect('dashboard')
+
+@csrf_exempt
+def daily_summary_cron(request):
+    expected_key = os.environ.get("CRON_SECRET_KEY", "bdauto2026").strip()
+    provided_key = request.GET.get("key", "").strip()
+
+    if not expected_key or provided_key != expected_key:
+        return HttpResponse("Unauthorized", status=403)
+
+    success = send_daily_summary(request)
+    if success:
+        return HttpResponse("OK - Daily summary sent to LINE", status=200)
+    return HttpResponse("Failed to send LINE summary", status=500)
 
 @csrf_exempt
 def line_webhook(request):

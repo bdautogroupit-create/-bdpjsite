@@ -1,11 +1,30 @@
 {% extends 'base.html' %}
 {% block content %}
+{% if messages %}
+<div class="mb-3">
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h4 class="fw-bold mb-1">📊 ภาพรวมระบบแจ้งซ่อมอาคารและสถานที่</h4>
         <div class="text-muted small">ติดตามสถานะงานซ่อมบำรุงอาคารของแต่ละสาขา</div>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        {% if user.is_staff %}
+        <form method="post" action="{% url 'send_summary_now' %}" class="m-0" onsubmit="return confirm('ต้องการส่งการ์ดสรุปงานประจำวันเข้ากลุ่ม LINE ทันทีใช่หรือไม่?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-success fw-bold shadow-sm">
+                📲 ส่งสรุปเข้า LINE ทันที
+            </button>
+        </form>
+        {% endif %}
         <a href="{% url 'ticket_create' %}" class="btn btn-warning fw-bold shadow-sm">
             + 🏢 แจ้งซ่อมอาคารใหม่
         </a>
