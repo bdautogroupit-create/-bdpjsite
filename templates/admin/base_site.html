@@ -1,0 +1,80 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | ระบบจัดการข้อมูลหลังบ้าน BD AUTO{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+    :root {
+        --primary: #1e3a5f;
+        --secondary: #152a45;
+        --accent: #facc15;
+        --primary-fg: #ffffff;
+        --header-bg: #1e3a5f;
+        --header-color: #ffffff;
+        --header-branding-color: #ffffff;
+        --header-link-color: #e2e8f0;
+        --breadcrumbs-bg: #274975;
+        --breadcrumbs-fg: #f8fafc;
+        --breadcrumbs-link-fg: #ffffff;
+        --button-bg: #1e3a5f;
+        --button-hover-bg: #152a45;
+        --default-button-bg: #1e3a5f;
+        --default-button-hover-bg: #152a45;
+        --link-fg: #1e3a5f;
+        --link-hover-color: #0f172a;
+    }
+
+    body, input, textarea, select, button {
+        font-family: 'Sarabun', sans-serif !important;
+    }
+
+    #header {
+        background: #1e3a5f !important;
+        padding: 12px 24px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    #branding h1 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 18px;
+    }
+
+    #branding h1 a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #ffffff !important;
+        text-decoration: none;
+    }
+
+    .module h2, .module caption, .inline-group h2 {
+        background: #1e3a5f !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        border-radius: 4px 4px 0 0;
+    }
+
+    div.breadcrumbs {
+        background: #274975 !important;
+        padding: 10px 24px !important;
+    }
+</style>
+{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+    <a href="{% url 'admin:index' %}">
+        <img src="{% static 'images/logo.png' %}" alt="BD AUTO" height="30" style="object-fit: contain;">
+        <span>| ระบบจัดการข้อมูลหลังบ้าน</span>
+    </a>
+</h1>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
