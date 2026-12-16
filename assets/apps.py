@@ -3,4 +3,4 @@ from django.apps import AppConfig
 class AssetsConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'assets'
-    verbose_name = '2. ทะเบียนครุภัณฑ์และสถานที่'
+    verbose_name = '2. ข้อมูลสาขาและสถานที่'
