@@ -2,10 +2,12 @@ from django.contrib import admin
 from django.utils.html import format_html
 from .models import Category, Ticket, TicketImage, TicketComment, TicketCommentImage
 
+
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ('id', 'name')
     search_fields = ('name',)
+
 
 class TicketImageInline(admin.TabularInline):
     model = TicketImage
@@ -21,17 +23,21 @@ class TicketImageInline(admin.TabularInline):
         return "-"
     image_preview.short_description = "ตัวอย่างรูปภาพ"
 
+
 class TicketCommentInline(admin.TabularInline):
     model = TicketComment
     extra = 0
 
+
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
-    list_display = ('id', 'title', 'branch', 'category', 'location', 'area', 'priority', 'status', 'requester', 'assigned_to', 'created_at')
+    list_display = ('ticket_no', 'title', 'branch', 'category', 'location', 'area', 'priority', 'status', 'requester', 'assigned_to', 'created_at')
     list_filter = ('status', 'priority', 'branch', 'category')
-    search_fields = ('title', 'description', 'requester__username')
+    search_fields = ('ticket_no', 'title', 'description', 'requester__username')
     list_editable = ('status', 'assigned_to')
+    readonly_fields = ('ticket_no',)
     inlines = [TicketImageInline, TicketCommentInline]
+
 
 class TicketCommentImageInline(admin.TabularInline):
     model = TicketCommentImage
@@ -46,6 +52,7 @@ class TicketCommentImageInline(admin.TabularInline):
             )
         return "-"
     image_preview.short_description = "ตัวอย่างรูปภาพ"
+
 
 @admin.register(TicketComment)
 class TicketCommentAdmin(admin.ModelAdmin):

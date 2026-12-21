@@ -49,7 +49,7 @@
     <div class="card shadow-sm border-0 mb-3" onclick="window.location='{% url 'ticket_detail' t.pk %}'" style="cursor: pointer;">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-primary">#{{ t.id }} | {{ t.branch.code|default:"-" }}</span>
+                <span class="fw-bold text-primary">#{{ t.ticket_code }} | {{ t.branch.code|default:"-" }}</span>
                 {% if t.status == 'OPEN' %}<span class="badge bg-danger">รอดำเนินการ</span>
                 {% elif t.status == 'IN_PROGRESS' %}<span class="badge bg-primary">กำลังดำเนินการ</span>
                 {% elif t.status == 'PENDING_PARTS' %}<span class="badge bg-warning text-dark">รออะไหล่ / ผู้รับเหมา</span>
@@ -90,7 +90,7 @@
             <tbody>
                 {% for t in tickets %}
                 <tr style="cursor: pointer;" onclick="window.location='{% url 'ticket_detail' t.pk %}'">
-                    <td class="fw-bold">#{{ t.id }}</td>
+                    <td class="fw-bold">#{{ t.ticket_code }}</td>
                     <td>{{ t.branch.code|default:"-" }}</td>
                     <td><span class="badge bg-light text-dark border">{{ t.category.name|default:"-" }}</span></td>
                     <td class="fw-bold text-primary">{{ t.title }}</td>

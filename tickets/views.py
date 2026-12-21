@@ -2,23 +2,18 @@ import csv
 import json
 import os
 from datetime import datetime
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_exempt
+from django.db.models import Q
 
+from .models import Ticket, TicketImage, TicketComment, TicketCommentImage
+from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
-from .forms import TicketCommentForm, TicketForm
-from .line_notify import (
-    notify_new_ticket,
-    notify_ticket_update,
-    send_daily_summary,
-    send_line_reply,
-)
-from .models import Ticket, TicketComment, TicketCommentImage, TicketImage
+from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply, send_daily_summary
 
 
 def _get_filtered_tickets(user):
@@ -234,7 +229,7 @@ def export_tickets_csv(request):
         requester_name = f"{t.requester.first_name} {t.requester.last_name}".strip() or t.requester.username
         assigned_name = (f"{t.assigned_to.first_name} {t.assigned_to.last_name}".strip() or t.assigned_to.username) if t.assigned_to else "-"
         writer.writerow([
-            f"#{t.id}",
+            f"#{t.ticket_code}",
             t.created_at.strftime('%Y-%m-%d %H:%M'),
             branch_name,
             t.category.name if t.category else "-",
@@ -256,19 +251,19 @@ def send_summary_now(request):
     if request.user.is_staff:
         ok = send_daily_summary(request)
         if ok:
-            messages.success(request, "ส่งการ์ดสรุปงานประจำวันเข้ากลุ่ม LINE เรียบร้อยแล้ว")
+            messages.success(request, "ส่งสรุป Dashboard ประจำวันเข้ากลุ่ม LINE เรียบร้อยแล้ว")
         else:
-            messages.error(request, "ไม่สามารถส่งสรุปเข้ากลุ่ม LINE ได้ กรุณาตรวจสอบการตั้งค่า LINE Token / Group ID")
+            messages.error(request, "ไม่สามารถส่งสรุปเข้ากลุ่ม LINE ได้ กรุณาตรวจสอบค่า LINE_CHANNEL_ACCESS_TOKEN และ LINE_GROUP_ID_BUILDING")
     return redirect('dashboard')
 
 
 def daily_line_summary(request):
-    expected_key = os.environ.get('CRON_SECRET_KEY', 'bdauto2026').strip()
-    provided_key = request.GET.get('key', '').strip()
-    if not expected_key or provided_key != expected_key:
+    expected_key = os.environ.get("CRON_SECRET_KEY", "bdauto2026").strip()
+    provided_key = request.GET.get("key", "").strip()
+    if provided_key != expected_key:
         return HttpResponse("Forbidden", status=403)
     ok = send_daily_summary(request)
-    return HttpResponse("OK" if ok else "FAILED", status=200 if ok else 500)
+    return HttpResponse("OK" if ok else "LINE send failed", status=200 if ok else 500)
 
 
 daily_summary_cron = daily_line_summary

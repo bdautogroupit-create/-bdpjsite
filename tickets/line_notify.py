@@ -14,6 +14,7 @@ STATUS_THEME = {
     'CLOSED': ('🏁', '#374151'),
 }
 
+
 def send_line_push(target_id, message_text):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
     if not token or not target_id:
@@ -33,6 +34,7 @@ def send_line_push(target_id, message_text):
     except Exception as e:
         print("LINE Push Error:", e)
         return False
+
 
 def send_line_flex(target_id, alt_text, flex_contents):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
@@ -56,6 +58,7 @@ def send_line_flex(target_id, alt_text, flex_contents):
         print("LINE Flex Exception:", e)
         return False
 
+
 def send_line_reply(reply_token, message_text):
     token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
     if not token or not reply_token:
@@ -76,29 +79,33 @@ def send_line_reply(reply_token, message_text):
         print("LINE Reply Error:", e)
         return False
 
+
 def _make_info_row(label, value, value_color="#111827", value_weight="bold"):
     return {
         "type": "box",
         "layout": "baseline",
         "spacing": "sm",
         "contents": [
-            {"type": "text", "text": label, "color": "#6b7280", "size": "xs", "flex": 4},
-            {"type": "text", "text": str(value) if value else "-", "wrap": True, "color": value_color, "size": "xs", "weight": value_weight, "flex": 6}
+            {"type": "text", "text": label, "color": "#6b7280", "size": "xs", "flex": 3},
+            {"type": "text", "text": str(value) if value else "-", "wrap": True, "color": value_color, "size": "xs", "weight": value_weight, "flex": 7}
         ]
     }
+
 
 def _get_building_group():
     group_id = os.environ.get("LINE_GROUP_ID_BUILDING", "").strip()
     return group_id, "🏢 แจ้งซ่อมอาคาร", "#b45309"
 
+
 def _get_base_url(request=None):
-    base_url = "https://" + "bdpjsite.onrender.com"
     if request:
-        base_url = f"{request.scheme}://{request.get_host()}"
-    return base_url
+        return f"{request.scheme}://{request.get_host()}"
+    return "https://" + "bdpjsite.onrender.com"
+
 
 def _get_detail_url(ticket, request=None):
     return f"{_get_base_url(request)}/ticket/{ticket.id}/"
+
 
 def notify_new_ticket(ticket, request=None):
     group_id, type_label, header_color = _get_building_group()
@@ -128,7 +135,7 @@ def notify_new_ticket(ticket, request=None):
                     "layout": "horizontal",
                     "alignItems": "center",
                     "contents": [
-                        {"type": "text", "text": f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.id}", "color": "#ffffff", "weight": "bold", "size": "md", "flex": 7},
+                        {"type": "text", "text": f"🔔 ใบแจ้งซ่อมใหม่ #{ticket.ticket_code}", "color": "#ffffff", "weight": "bold", "size": "md", "flex": 7},
                         {"type": "text", "text": type_label, "color": "#fef3c7", "size": "xs", "align": "end", "flex": 5}
                     ]
                 },
@@ -168,8 +175,9 @@ def notify_new_ticket(ticket, request=None):
             ]
         }
     }
-    alt_text = f"🔔 ใบแจ้งซ่อมอาคารใหม่ #{ticket.id}: {ticket.title} ({branch_text})"
+    alt_text = f"🔔 ใบแจ้งซ่อมอาคารใหม่ #{ticket.ticket_code}: {ticket.title} ({branch_text})"
     return send_line_flex(group_id, alt_text, flex_contents)
+
 
 def notify_ticket_update(ticket, status_changed=False, old_status_display="", comment=None, image_count=0, actor=None, updated_by=None, request=None):
     group_id, type_label, _ = _get_building_group()
@@ -195,7 +203,7 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
         actor_name = "-"
         role_tag = ""
 
-    header_title = f"{icon} อัปเดตงาน #{ticket.id}" if status_changed else f"💬 บันทึกใหม่ #{ticket.id}"
+    header_title = f"{icon} อัปเดตงาน #{ticket.ticket_code}" if status_changed else f"💬 บันทึกใหม่ #{ticket.ticket_code}"
     header_contents = [
         {
             "type": "box",
@@ -255,58 +263,46 @@ def notify_ticket_update(ticket, status_changed=False, old_status_display="", co
     alt_text = f"{header_title}: {new_status_display} ({ticket.title})"
     return send_line_flex(group_id, alt_text, flex_contents)
 
+
 def send_daily_summary(request=None):
     from .models import Ticket
 
-    group_id, type_label, _ = _get_building_group()
+    group_id, _, _ = _get_building_group()
     if not group_id:
         return False
 
-    now_local = timezone.localtime(timezone.now())
-    date_label = now_local.strftime("%d/%m/%Y")
-    yesterday_date = (now_local - timedelta(days=1)).date()
+    now = timezone.localtime()
+    yesterday = now.date() - timedelta(days=1)
+    qs = Ticket.objects.select_related('branch').filter(service_type='BUILDING')
 
-    qs = Ticket.objects.select_related('branch', 'location').filter(service_type='BUILDING')
-    open_qs = qs.filter(status='OPEN').order_by('created_at')
+    open_count = qs.filter(status='OPEN').count()
     in_progress_count = qs.filter(status='IN_PROGRESS').count()
     pending_parts_count = qs.filter(status='PENDING_PARTS').count()
-    resolved_yesterday_count = qs.filter(
-        status__in=['RESOLVED', 'CLOSED'],
-        updated_at__date=yesterday_date
-    ).count()
-
-    open_count = open_qs.count()
-    dashboard_url = f"{_get_base_url(request)}/"
+    closed_yesterday = qs.filter(status__in=['RESOLVED', 'CLOSED'], updated_at__date=yesterday).count()
+    oldest_open = list(qs.filter(status='OPEN').order_by('created_at')[:5])
 
     body_contents = [
         _make_info_row("📌 รอดำเนินการ:", f"{open_count} งาน", value_color="#dc2626"),
         _make_info_row("🔧 กำลังดำเนินการ:", f"{in_progress_count} งาน", value_color="#1d4ed8"),
         _make_info_row("⏳ รออะไหล่ / ผู้รับเหมา:", f"{pending_parts_count} งาน", value_color="#d97706"),
-        _make_info_row("✅ ปิดงานเมื่อวาน:", f"{resolved_yesterday_count} งาน", value_color="#15803d"),
+        _make_info_row("🏁 ปิดงานเมื่อวาน:", f"{closed_yesterday} งาน", value_color="#15803d"),
     ]
 
-    top_open = list(open_qs[:5])
-    if top_open:
+    if oldest_open:
         body_contents.extend([
             {"type": "separator", "margin": "md"},
-            {"type": "text", "text": "🔥 งานรอดำเนินการค้างนาน (สูงสุด 5 รายการ):", "color": "#dc2626", "weight": "bold", "size": "xs", "margin": "md"}
+            {"type": "text", "text": "งานรอดำเนินการค้างนาน (5 อันดับแรก):", "color": "#6b7280", "size": "xs", "margin": "md", "weight": "bold"},
         ])
-        for idx, t in enumerate(top_open, start=1):
-            b_code = t.branch.code if t.branch else "-"
-            created_str = timezone.localtime(t.created_at).strftime("%d/%m")
+        for item in oldest_open:
+            b_code = item.branch.code if item.branch else "-"
+            dt_str = timezone.localtime(item.created_at).strftime("%d/%m/%Y")
             body_contents.append({
                 "type": "text",
-                "text": f"{idx}. #{t.id} [{b_code}] {t.title} ({created_str})",
-                "color": "#1f2937",
+                "text": f"• #{item.ticket_code} [{b_code}] {item.title} ({dt_str})",
                 "size": "xs",
+                "color": "#1f2937",
                 "wrap": True,
-                "margin": "xs"
             })
-    else:
-        body_contents.extend([
-            {"type": "separator", "margin": "md"},
-            {"type": "text", "text": "🎉 ไม่มีใบงานค้างรอดำเนินการครับ", "color": "#15803d", "weight": "bold", "size": "xs", "margin": "md"}
-        ])
 
     flex_contents = {
         "type": "bubble",
@@ -317,16 +313,8 @@ def send_daily_summary(request=None):
             "backgroundColor": "#1e3a5f",
             "paddingAll": "16px",
             "contents": [
-                {
-                    "type": "box",
-                    "layout": "horizontal",
-                    "alignItems": "center",
-                    "contents": [
-                        {"type": "text", "text": "📊 สรุปงานประจำวัน", "color": "#ffffff", "weight": "bold", "size": "md", "flex": 7},
-                        {"type": "text", "text": type_label, "color": "#fde68a", "size": "xs", "align": "end", "flex": 5}
-                    ]
-                },
-                {"type": "text", "text": f"ประจำวันที่ {date_label}", "color": "#e2e8f0", "size": "sm", "margin": "xs"}
+                {"type": "text", "text": "📊 สรุปงานแจ้งซ่อมอาคารประจำวัน", "color": "#ffffff", "weight": "bold", "size": "md"},
+                {"type": "text", "text": f"ข้อมูล ณ วันที่ {now.strftime('%d/%m/%Y %H:%M น.')}", "color": "#cbd5e1", "size": "xs", "margin": "xs"},
             ]
         },
         "body": {
@@ -334,7 +322,7 @@ def send_daily_summary(request=None):
             "layout": "vertical",
             "spacing": "sm",
             "paddingAll": "16px",
-            "contents": body_contents
+            "contents": body_contents,
         },
         "footer": {
             "type": "box",
@@ -346,11 +334,10 @@ def send_daily_summary(request=None):
                     "style": "primary",
                     "color": "#1e3a5f",
                     "height": "md",
-                    "action": {"type": "uri", "label": "📊 เปิดหน้า Dashboard", "uri": dashboard_url}
+                    "action": {"type": "uri", "label": "📊 เปิดหน้า Dashboard", "uri": f"{_get_base_url(request)}/"}
                 }
             ]
         }
     }
-
-    alt_text = f"📊 สรุปงานซ่อมอาคารประจำวันที่ {date_label}: รอดำเนินการ {open_count} งาน, กำลังดำเนินการ {in_progress_count} งาน"
+    alt_text = f"📊 สรุปงานแจ้งซ่อมอาคาร {now.strftime('%d/%m/%Y')}: รอดำเนินการ {open_count} งาน"
     return send_line_flex(group_id, alt_text, flex_contents)
