@@ -292,3 +292,5 @@ def line_webhook(request):
         except Exception as e:
             print("LINE Webhook Error:", e)
     return HttpResponse("OK")
+
+daily_summary_cron = daily_line_summary
