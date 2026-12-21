@@ -14,20 +14,18 @@ from pathlib import Path
 
 import dj_database_url
 
+import os
+
+SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure-ggu&@o%fk4sy$3#wre8j1ket5i-kna_r*6k$eb86-ybl(hjkhs")
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-ggu&@o%fk4sy$3#wre8j1ket5i-kna_r*6k$eb86-ybl(hjkhs"
-
-# SECURITY WARNING: don't run with debug turned on in production!
-
-
-DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 CSRF_TRUSTED_ORIGINS = ['https://*.app.github.dev']
