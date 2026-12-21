@@ -2,18 +2,23 @@ import csv
 import json
 import os
 from datetime import datetime
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.http import HttpResponse, HttpResponseForbidden
-from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.csrf import csrf_exempt
 
-from .models import Ticket, TicketImage, TicketComment, TicketCommentImage
-from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
-from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply, send_daily_summary
+from .forms import TicketCommentForm, TicketForm
+from .line_notify import (
+    notify_new_ticket,
+    notify_ticket_update,
+    send_daily_summary,
+    send_line_reply,
+)
+from .models import Ticket, TicketComment, TicketCommentImage, TicketImage
 
 
 def _get_filtered_tickets(user):
@@ -199,6 +204,7 @@ def export_tickets_csv(request):
     tickets = _get_filtered_tickets(request.user)
     month_str = request.GET.get('month', '')
     branch_id = request.GET.get('branch', '')
+    status_filter = request.GET.get('status', '').strip()
 
     if month_str:
         try:
@@ -208,9 +214,12 @@ def export_tickets_csv(request):
             pass
     if branch_id:
         tickets = tickets.filter(branch_id=branch_id)
+    if status_filter:
+        tickets = tickets.filter(status=status_filter)
 
     response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
-    filename = f"building_service_tickets_{month_str or 'all'}.csv"
+    status_part = f"_{status_filter.lower()}" if status_filter else ""
+    filename = f"building_service_tickets_{month_str or 'all'}{status_part}.csv"
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
     writer = csv.writer(response)
@@ -244,23 +253,25 @@ def export_tickets_csv(request):
 
 @login_required
 def send_summary_now(request):
-    if not request.user.is_staff:
-        return HttpResponseForbidden("Forbidden")
-    ok = send_daily_summary(request)
-    if ok:
-        messages.success(request, "ส่งสรุปงานประจำวันเข้ากลุ่ม LINE เรียบร้อยแล้ว")
-    else:
-        messages.error(request, "ไม่สามารถส่งสรุปเข้ากลุ่ม LINE ได้ กรุณาตรวจสอบการตั้งค่า LINE OA")
+    if request.user.is_staff:
+        ok = send_daily_summary(request)
+        if ok:
+            messages.success(request, "ส่งการ์ดสรุปงานประจำวันเข้ากลุ่ม LINE เรียบร้อยแล้ว")
+        else:
+            messages.error(request, "ไม่สามารถส่งสรุปเข้ากลุ่ม LINE ได้ กรุณาตรวจสอบการตั้งค่า LINE Token / Group ID")
     return redirect('dashboard')
 
 
 def daily_line_summary(request):
-    expected_key = os.environ.get("CRON_SECRET_KEY", "bdauto2026").strip()
-    provided_key = request.GET.get("key", "").strip()
+    expected_key = os.environ.get('CRON_SECRET_KEY', 'bdauto2026').strip()
+    provided_key = request.GET.get('key', '').strip()
     if not expected_key or provided_key != expected_key:
-        return HttpResponseForbidden("Invalid key")
-    send_daily_summary(request)
-    return HttpResponse("OK")
+        return HttpResponse("Forbidden", status=403)
+    ok = send_daily_summary(request)
+    return HttpResponse("OK" if ok else "FAILED", status=200 if ok else 500)
+
+
+daily_summary_cron = daily_line_summary
 
 
 @csrf_exempt
@@ -292,5 +303,3 @@ def line_webhook(request):
         except Exception as e:
             print("LINE Webhook Error:", e)
     return HttpResponse("OK")
-
-daily_summary_cron = daily_line_summary
