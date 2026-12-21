@@ -2,10 +2,10 @@
 {% block content %}
 {% if messages %}
     {% for message in messages %}
-    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
     {% endfor %}
 {% endif %}
 
@@ -16,12 +16,9 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         {% if user.is_staff %}
-        <form method="post" action="{% url 'send_summary_now' %}" class="m-0">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline-primary fw-bold shadow-sm">
-                📲 ส่งสรุปเข้า LINE ทันที
-            </button>
-        </form>
+        <a href="{% url 'send_summary_now' %}" class="btn btn-outline-primary fw-bold shadow-sm">
+            📲 ส่งสรุปเข้า LINE ทันที
+        </a>
         {% endif %}
         <a href="{% url 'ticket_create' %}" class="btn btn-warning fw-bold shadow-sm">
             + 🏢 แจ้งซ่อมอาคารใหม่
@@ -35,9 +32,9 @@
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body">
         <div class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <form method="get" class="d-flex gap-2">
-                    <div class="flex-grow-1">
+            <div class="col-md-6">
+                <form method="get" class="row g-2">
+                    <div class="col-sm-6">
                         <label class="form-label small fw-bold text-muted mb-1">กรองข้อมูลตามสาขา</label>
                         <select name="branch" class="form-select" onchange="this.form.submit()">
                             <option value="">-- แสดงทุกสาขา --</option>
@@ -48,9 +45,20 @@
                             {% endfor %}
                         </select>
                     </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-muted mb-1">สถานะงาน</label>
+                        <select name="status" class="form-select" onchange="this.form.submit()">
+                            <option value="">-- ทุกสถานะ --</option>
+                            {% for value, label in status_choices %}
+                                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </form>
             </div>
-            <div class="col-md-7">
+            <div class="col-md-6">
                 <form method="get" action="{% url 'export_tickets_csv' %}" class="d-flex flex-wrap gap-2 justify-content-md-end">
                     <input type="hidden" name="branch" value="{{ selected_branch }}">
                     <div>
@@ -107,7 +115,6 @@
         <a href="{% url 'ticket_list' %}" class="small text-decoration-none">ดูทั้งหมด &rarr;</a>
     </div>
 
-    <!-- มุมมองตารางสำหรับคอมพิวเตอร์ / แท็บเล็ต (จอใหญ่) -->
     <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -145,7 +152,6 @@
         </table>
     </div>
 
-    <!-- มุมมองการ์ดสำหรับมือถือ (จอเล็ก) -->
     <div class="d-md-none p-3 bg-light">
         {% for t in recent_tickets %}
         <div class="card border-0 shadow-sm mb-3" style="cursor: pointer;" onclick="window.location='{% url 'ticket_detail' t.pk %}'">

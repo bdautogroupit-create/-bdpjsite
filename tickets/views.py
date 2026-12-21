@@ -1,12 +1,12 @@
-import os
 import csv
 import json
+import os
 from datetime import datetime
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 
@@ -14,6 +14,7 @@ from .models import Ticket, TicketImage, TicketComment, TicketCommentImage
 from .forms import TicketForm, TicketCommentForm
 from assets.models import Branch
 from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply, send_daily_summary
+
 
 def _get_filtered_tickets(user):
     tickets = Ticket.objects.select_related(
@@ -28,11 +29,13 @@ def _get_filtered_tickets(user):
         return tickets.filter(Q(requester=user) | Q(branch=user_branch))
     return tickets.filter(requester=user)
 
+
 @login_required
 def dashboard(request):
     tickets = _get_filtered_tickets(request.user)
     branches = Branch.objects.filter(is_active=True)
     selected_branch = request.GET.get('branch', '')
+    selected_status = request.GET.get('status', '')
 
     if selected_branch:
         tickets = tickets.filter(branch_id=selected_branch)
@@ -42,12 +45,18 @@ def dashboard(request):
     progress_count = tickets.filter(status__in=['IN_PROGRESS', 'PENDING_PARTS']).count()
     done_count = tickets.filter(status__in=['RESOLVED', 'CLOSED']).count()
 
-    recent_tickets = tickets[:8]
+    recent_qs = tickets
+    if selected_status:
+        recent_qs = recent_qs.filter(status=selected_status)
+
+    recent_tickets = recent_qs[:8]
     current_month = datetime.now().strftime('%Y-%m')
 
     return render(request, 'tickets/dashboard.html', {
         'branches': branches,
         'selected_branch': selected_branch,
+        'selected_status': selected_status,
+        'status_choices': Ticket.STATUS_CHOICES,
         'current_month': current_month,
         'total_count': total_count,
         'open_count': open_count,
@@ -55,6 +64,7 @@ def dashboard(request):
         'done_count': done_count,
         'recent_tickets': recent_tickets,
     })
+
 
 @login_required
 def ticket_list(request):
@@ -80,6 +90,7 @@ def ticket_list(request):
         'selected_branch': selected_branch,
         'selected_status': selected_status,
     })
+
 
 @login_required
 def ticket_create(request):
@@ -110,6 +121,7 @@ def ticket_create(request):
         'form': form,
         'form_title': "🏢 เปิดใบแจ้งซ่อมอาคารและสถานที่",
     })
+
 
 @login_required
 def ticket_detail(request, pk):
@@ -172,6 +184,7 @@ def ticket_detail(request, pk):
         'status_choices': Ticket.STATUS_CHOICES,
     })
 
+
 @login_required
 def ticket_print(request, pk):
     ticket = get_object_or_404(
@@ -179,6 +192,7 @@ def ticket_print(request, pk):
         pk=pk
     )
     return render(request, 'tickets/ticket_print.html', {'ticket': ticket})
+
 
 @login_required
 def export_tickets_csv(request):
@@ -227,32 +241,27 @@ def export_tickets_csv(request):
 
     return response
 
+
 @login_required
 def send_summary_now(request):
     if not request.user.is_staff:
-        messages.error(request, "คุณไม่มีสิทธิ์ส่งสรุปแจ้งเตือนเข้ากลุ่ม LINE")
-        return redirect('dashboard')
-
-    if request.method == 'POST':
-        success = send_daily_summary(request)
-        if success:
-            messages.success(request, "✅ ส่งการ์ดสรุปงานประจำวันเข้ากลุ่ม LINE แจ้งซ่อมอาคารเรียบร้อยแล้ว!")
-        else:
-            messages.error(request, "⚠️ ไม่สามารถส่งข้อความเข้า LINE ได้ กรุณาตรวจสอบค่า LINE_CHANNEL_ACCESS_TOKEN และ LINE_GROUP_ID_BUILDING")
+        return HttpResponseForbidden("Forbidden")
+    ok = send_daily_summary(request)
+    if ok:
+        messages.success(request, "ส่งสรุปงานประจำวันเข้ากลุ่ม LINE เรียบร้อยแล้ว")
+    else:
+        messages.error(request, "ไม่สามารถส่งสรุปเข้ากลุ่ม LINE ได้ กรุณาตรวจสอบการตั้งค่า LINE OA")
     return redirect('dashboard')
 
-@csrf_exempt
-def daily_summary_cron(request):
+
+def daily_line_summary(request):
     expected_key = os.environ.get("CRON_SECRET_KEY", "bdauto2026").strip()
     provided_key = request.GET.get("key", "").strip()
-
     if not expected_key or provided_key != expected_key:
-        return HttpResponse("Unauthorized", status=403)
+        return HttpResponseForbidden("Invalid key")
+    send_daily_summary(request)
+    return HttpResponse("OK")
 
-    success = send_daily_summary(request)
-    if success:
-        return HttpResponse("OK - Daily summary sent to LINE", status=200)
-    return HttpResponse("Failed to send LINE summary", status=500)
 
 @csrf_exempt
 def line_webhook(request):
