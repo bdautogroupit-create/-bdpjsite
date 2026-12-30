@@ -16,6 +16,17 @@ from assets.models import Branch
 from .line_notify import notify_new_ticket, notify_ticket_update, send_line_reply, send_daily_summary
 
 
+def _get_allowed_branches(user):
+    if hasattr(user, 'get_allowed_branches'):
+        return user.get_allowed_branches()
+    if user.is_superuser or user.is_staff:
+        return Branch.objects.filter(is_active=True)
+    user_branch = getattr(user, 'branch', None)
+    if user_branch:
+        return Branch.objects.filter(id=user_branch.id, is_active=True)
+    return Branch.objects.none()
+
+
 def _get_filtered_tickets(user):
     tickets = Ticket.objects.select_related(
         'branch', 'category', 'location', 'area', 'requester', 'assigned_to'
@@ -24,16 +35,17 @@ def _get_filtered_tickets(user):
     if user.is_superuser or user.is_staff:
         return tickets
 
-    user_branch = getattr(user, 'branch', None)
-    if user_branch:
-        return tickets.filter(Q(requester=user) | Q(branch=user_branch))
+    allowed_branches = _get_allowed_branches(user)
+    if allowed_branches.exists():
+        return tickets.filter(Q(requester=user) | Q(branch__in=allowed_branches))
     return tickets.filter(requester=user)
+
 
 
 @login_required
 def dashboard(request):
     tickets = _get_filtered_tickets(request.user)
-    branches = Branch.objects.filter(is_active=True)
+    branches = _get_allowed_branches(request.user)
     selected_branch = request.GET.get('branch', '')
     selected_status = request.GET.get('status', '')
 
@@ -94,8 +106,12 @@ def ticket_list(request):
 
 @login_required
 def ticket_create(request):
+    allowed_branches = _get_allowed_branches(request.user)
+
     if request.method == 'POST':
         form = TicketForm(request.POST, request.FILES)
+        if 'branch' in form.fields and allowed_branches.exists():
+            form.fields['branch'].queryset = allowed_branches
         valid_files = [f for f in request.FILES.getlist('images') if f.size > 0]
         if len(valid_files) < 1:
             form.add_error(None, "กรุณาแนบรูปภาพประกอบอาการเสียอย่างน้อย 1 รูป (สูงสุด 5 รูป)")
@@ -115,12 +131,17 @@ def ticket_create(request):
         initial_data = {}
         if getattr(request.user, 'branch', None):
             initial_data['branch'] = request.user.branch
+        elif allowed_branches.count() == 1:
+            initial_data['branch'] = allowed_branches.first()
         form = TicketForm(initial=initial_data)
+        if 'branch' in form.fields and allowed_branches.exists():
+            form.fields['branch'].queryset = allowed_branches
 
     return render(request, 'tickets/ticket_form.html', {
         'form': form,
         'form_title': "🏢 เปิดใบแจ้งซ่อมอาคารและสถานที่",
     })
+
 
 
 @login_required
@@ -131,6 +152,10 @@ def ticket_detail(request, pk):
     )
 
     if request.method == 'POST':
+        if ticket.status == 'CLOSED' and not request.user.is_superuser:
+            messages.error(request, 'ใบแจ้งซ่อมนี้ถูกปิดงานแล้ว ไม่สามารถแก้ไขหรือบันทึกเพิ่มเติมได้')
+            return redirect('ticket_detail', pk=ticket.pk)
+
         old_status = ticket.status
         old_status_display = ticket.get_status_display()
         status_changed = False
