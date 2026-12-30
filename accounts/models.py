@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from assets.models import Branch
 
 class Department(models.Model):
     name = models.CharField(max_length=100, verbose_name="ชื่อแผนก")
@@ -19,6 +20,7 @@ class CustomUser(AbstractUser):
         ('MANAGER', 'หัวหน้างาน / ผู้ดูแลระบบ'),
     )
     employee_id = models.CharField(max_length=20, blank=True, verbose_name="รหัสพนักงาน")
+    branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สาขาที่สังกัด")
     department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="แผนก")
     phone = models.CharField(max_length=20, blank=True, verbose_name="เบอร์ติดต่อภายใน")
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='USER', verbose_name="สิทธิ์การใช้งาน")
