@@ -15,9 +15,9 @@ class Department(models.Model):
 class CustomUser(AbstractUser):
     ROLE_CHOICES = (
         ('USER', 'ผู้แจ้งซ่อมทั่วไป'),
-        ('IT_TECH', 'ช่างเทคนิค IT'),
-        ('MAINT_TECH', 'ช่างซ่อมบำรุงอาคาร'),
-        ('MANAGER', 'หัวหน้างาน / ผู้ดูแลระบบ'),
+        ('MANAGER', 'ผู้จัดการสาขา'),
+        ('STAFF', 'ผู้ดูแลระบบแจ้งซ่อม'),
+        ('ADMIN', 'ผู้ดูแลระบบโปรแกรม'),
     )
     employee_id = models.CharField(max_length=20, blank=True, verbose_name="รหัสพนักงาน")
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="สาขาที่สังกัด")
