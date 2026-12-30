@@ -12,7 +12,7 @@ class CustomUserAdmin(UserAdmin):
     list_display = ('username', 'first_name', 'last_name', 'branch', 'department', 'role', 'is_staff', 'is_active')
     list_filter = ('branch', 'managed_branches', 'department', 'role', 'is_staff', 'is_active')
     search_fields = ('username', 'first_name', 'last_name', 'employee_id')
-    filter_horizontal = ('managed_branches',)
+    filter_horizontal = ('groups', 'user_permissions', 'managed_branches')
 
     fieldsets = UserAdmin.fieldsets + (
         ('ข้อมูลพนักงานและสาขา', {
