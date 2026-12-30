@@ -109,7 +109,18 @@
                 <div class="text-center text-muted py-3 small">ยังไม่มีบันทึกการดำเนินการเพิ่มเติม</div>
                 {% endfor %}
 
-                <!-- ฟอร์มรวมอัปเดตสถานะและบันทึกข้อความด้านล่างสุด -->
+                <!-- ฟอร์มรวมอัปเดตสถานะและบันทึกข้อความด้านล่างสุด (ล็อกเมื่อปิดงานแล้ว ยกเว้น Superuser) -->
+                {% if ticket.status == 'CLOSED' and not user.is_superuser %}
+                <div class="border-top pt-3 mt-3">
+                    <div class="p-4 rounded bg-light border text-center">
+                        <div class="fw-bold text-secondary fs-6 mb-1">🔒 ใบแจ้งซ่อมนี้ดำเนินการเสร็จสิ้นและปิดงานเรียบร้อยแล้ว</div>
+                        <div class="small text-muted mb-3">ไม่สามารถแก้ไขสถานะหรือเพิ่มบันทึกในใบงานที่ปิดแล้วได้ (หากต้องการเปิดงานใหม่ กรุณาติดต่อผู้ดูแลระบบ)</div>
+                        <a href="{% url 'ticket_list' %}" class="btn btn-outline-secondary fw-bold px-4">
+                            ← ย้อนกลับหน้ารายการ
+                        </a>
+                    </div>
+                </div>
+                {% else %}
                 <form method="post" enctype="multipart/form-data" class="border-top pt-3 mt-3">
                     {% csrf_token %}
                     {% if user.is_staff %}
@@ -154,8 +165,8 @@
                             ← ย้อนกลับหน้ารายการ
                         </a>
                     </div>
-
                 </form>
+                {% endif %}
             </div>
         </div>
     </div>
